@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createInitialData, I18N, STORAGE_KEY } from './data/seedData.js';
 import { normalizeClasses, sortResultsNewestFirst } from './utils/helpers.js';
+import { saveAcademyToCloud, subscribeToAcademy } from './firebase.js';
 import { Header } from './components/Header.jsx';
 import { NavDrawer } from './components/NavDrawer.jsx';
 import { ClassesView } from './components/ClassesView.jsx';
@@ -61,6 +62,7 @@ export default function App() {
   const [readingNote, setReadingNote] = useState(null);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [cloudStatus, setCloudStatus] = useState('connecting'); // 'connecting' | 'live' | 'error'
 
   useEffect(() => {
     try {
@@ -69,6 +71,54 @@ export default function App() {
       // ignore quota error
     }
   }, [db]);
+
+  // Real-time Cloud Firestore sync (TajweedClass project)
+  useEffect(() => {
+    let didSeed = false;
+    const unsubscribe = subscribeToAcademy({
+      onData: (remote) => {
+        setDb((prev) => ({
+          ...prev,
+          announcement: remote.announcement ?? prev.announcement,
+          teachers: remote.teachers ?? prev.teachers,
+          classes: normalizeClasses(remote.classes ?? prev.classes),
+          results: remote.results ?? prev.results,
+          notes: remote.notes ?? prev.notes
+        }));
+        setCloudStatus('live');
+      },
+      onEmpty: () => {
+        if (didSeed) return;
+        didSeed = true;
+        const seed = loadInitialDB();
+        saveAcademyToCloud(seed)
+          .then(() => setCloudStatus('live'))
+          .catch(() => setCloudStatus('error'));
+      },
+      onError: (err) => {
+        console.warn('Firestore sync error:', err?.message || err);
+        setCloudStatus('error');
+      }
+    });
+
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, []);
+
+  // Update React state, local cache, AND Cloud Firestore in one call
+  const updateDB = useCallback((updater) => {
+    setDb((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      saveAcademyToCloud(next)
+        .then(() => setCloudStatus('live'))
+        .catch((err) => {
+          console.warn('Firestore write failed:', err?.message || err);
+          setCloudStatus('error');
+        });
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('nta_lang', lang);
@@ -160,7 +210,7 @@ export default function App() {
     if (window.confirm('Reset all demo classes, results, and notes back to sample data?')) {
       const fresh = createInitialData();
       fresh.classes = normalizeClasses(fresh.classes);
-      setDb(fresh);
+      updateDB(fresh);
       setEditingClassId(null);
       const first = sortResultsNewestFirst(fresh.results)[0];
       setExpandedTests(first ? [first.id] : []);
@@ -253,9 +303,9 @@ export default function App() {
                   : `Delete "${cls.topic}" (${tc.name})?`
               );
               if (!ok) return;
-              setDb((prev) => ({
+              updateDB((prev) => ({
                 ...prev,
-                classes: prev.classes.filter((c) => c.id !== cls.id)
+                classes: normalizeClasses(prev.classes).filter((c) => c.id !== cls.id)
               }));
               if (editingClassId === cls.id) setEditingClassId(null);
               showToast(lang === 'hi' ? 'क्लास हटा दी गई' : 'Class deleted');
@@ -299,7 +349,7 @@ export default function App() {
                     : 'Delete this test result permanently?'
                 )
               ) {
-                setDb((prev) => ({ ...prev, results: prev.results.filter((r) => r.id !== id) }));
+                updateDB((prev) => ({ ...prev, results: prev.results.filter((r) => r.id !== id) }));
                 showToast(lang === 'hi' ? 'रिज़ल्ट हटाया गया' : 'Test result deleted');
               }
             }}
@@ -359,13 +409,13 @@ export default function App() {
             onSetEditingResultId={setEditingResultId}
             editingNoteId={editingNoteId}
             onSetEditingNoteId={setEditingNoteId}
-            onUpdateDB={setDb}
+            onUpdateDB={updateDB}
             onImportDB={(parsed) => {
               const normalized = {
                 ...parsed,
                 classes: normalizeClasses(parsed.classes)
               };
-              setDb(normalized);
+              updateDB(normalized);
               const first = sortResultsNewestFirst(normalized.results || [])[0];
               setExpandedTests(first ? [first.id] : []);
               showToast('Backup imported successfully!', 'success');
@@ -391,8 +441,34 @@ export default function App() {
             <span className="footer-dot">•</span>
             <span>{t('footer_tagline')}</span>
           </div>
-          <div className="footer-meta">
+          <div className="footer-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span>{t('footer_readonly_note')}</span>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: 999,
+                background:
+                  cloudStatus === 'live'
+                    ? '#DDF3EA'
+                    : cloudStatus === 'error'
+                      ? '#FEE4E2'
+                      : '#F5ECD7',
+                color:
+                  cloudStatus === 'live'
+                    ? '#0B533F'
+                    : cloudStatus === 'error'
+                      ? '#B42318'
+                      : '#6B4E12'
+              }}
+            >
+              {cloudStatus === 'live'
+                ? '● Live Sync'
+                : cloudStatus === 'error'
+                  ? '● Offline / Local'
+                  : '● Syncing...'}
+            </span>
           </div>
         </div>
       </footer>
@@ -421,7 +497,7 @@ export default function App() {
           announcement={db.announcement}
           onClose={() => setShowNoticeModal(false)}
           onSave={(nextAnn) => {
-            setDb((prev) => ({ ...prev, announcement: nextAnn }));
+            updateDB((prev) => ({ ...prev, announcement: nextAnn }));
             setShowNoticeModal(false);
             showToast('Notice updated!', 'success');
           }}
