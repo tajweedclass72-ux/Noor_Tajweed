@@ -1,7 +1,8 @@
-import { Calendar, Clock, Users, Video, Copy, PencilLine, Search, Plus } from 'lucide-react';
+import { Calendar, Clock, Users, Video, Copy, PencilLine, Trash2, Search, Plus } from 'lucide-react';
 import { TeacherChips } from './TeacherChips.jsx';
 import {
   computeClassStatus,
+  formatDateDisplay,
   formatTime12h,
   getTodayHeaderDate,
   sanitizeUrl
@@ -16,11 +17,14 @@ export function ClassesView({
   onResetFilters,
   currentTeacher,
   onQuickEditClass,
+  onDeleteClass,
   onCopyUrl,
   lang,
   t
 }) {
-  const liveCount = db.teachers.filter((tc) => computeClassStatus(db.classes[tc.id]) === 'live').length;
+  const liveCount = db.teachers.filter(
+    (tc) => db.classes[tc.id] && computeClassStatus(db.classes[tc.id]) === 'live'
+  ).length;
   const totalStudents = db.teachers.reduce((sum, tc) => sum + tc.students.length, 0);
   const selectedTeacher =
     selectedTeacherId !== 'all' ? db.teachers.find((tc) => tc.id === selectedTeacherId) : null;
@@ -28,9 +32,10 @@ export function ClassesView({
 
   const filteredTeachers = db.teachers
     .filter((tc) => {
+      const cls = db.classes[tc.id];
+      if (!cls) return false;
       if (selectedTeacherId !== 'all' && tc.id !== selectedTeacherId) return false;
       if (!q) return true;
-      const cls = db.classes[tc.id] || {};
       return (
         tc.name.toLowerCase().includes(q) ||
         tc.batch.toLowerCase().includes(q) ||
@@ -124,24 +129,38 @@ export function ClassesView({
       {filteredTeachers.length === 0 ? (
         <div className="empty-state">
           <div style={{ fontSize: '2rem', color: 'var(--gold)' }}>✦</div>
-          <h3>{t('empty_title')}</h3>
-          <p>{t('empty_desc')}</p>
-          <button className="btn btn-outline" onClick={onResetFilters}>
-            {t('reset_filters')}
-          </button>
+          <h3>
+            {selectedTeacher && !db.classes[selectedTeacher.id]
+              ? lang === 'hi'
+                ? 'अभी कोई लाइव क्लास शेड्यूल नहीं है'
+                : 'No live class scheduled yet'
+              : t('empty_title')}
+          </h3>
+          <p>
+            {selectedTeacher && !db.classes[selectedTeacher.id]
+              ? lang === 'hi'
+                ? `${selectedTeacher.name} की क्लास अभी डिलीट या शेड्यूल नहीं हुई है।`
+                : `${selectedTeacher.name} does not have an active class posted right now.`
+              : t('empty_desc')}
+          </p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            {selectedTeacher && canEdit(selectedTeacher.id) && (
+              <button
+                className="btn btn-primary"
+                onClick={() => onQuickEditClass(selectedTeacher.id)}
+              >
+                <Plus size={15} /> {lang === 'hi' ? 'नई क्लास बनाएँ' : 'Schedule New Class'}
+              </button>
+            )}
+            <button className="btn btn-outline" onClick={onResetFilters}>
+              {t('reset_filters')}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="classes-grid">
           {filteredTeachers.map((tc) => {
-            const cls = db.classes[tc.id] || {
-              topic: 'Class schedule pending update',
-              meetUrl: 'https://meet.google.com/new',
-              startTime: '07:00',
-              endTime: '07:45',
-              statusOverride: 'upcoming',
-              note: '',
-              updatedAt: 'Not updated yet'
-            };
+            const cls = db.classes[tc.id];
             const status = computeClassStatus(cls);
             const meetUrl = sanitizeUrl(cls.meetUrl) || 'https://meet.google.com/new';
 
@@ -175,6 +194,11 @@ export function ClassesView({
                 </div>
 
                 <div className="class-meta-row">
+                  {cls.date && (
+                    <span className="meta-item">
+                      <Calendar size={14} /> {formatDateDisplay(cls.date, lang)}
+                    </span>
+                  )}
                   <span className="meta-item">
                     <Clock size={14} /> {formatTime12h(cls.startTime)} – {formatTime12h(cls.endTime)}
                   </span>
@@ -212,12 +236,21 @@ export function ClassesView({
                     {t('updated_label')}: {cls.updatedAt || '—'}
                   </span>
                   {canEdit(tc.id) ? (
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => onQuickEditClass(tc.id)}
-                    >
-                      <PencilLine size={14} /> {t('edit_class')}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => onQuickEditClass(tc.id)}
+                      >
+                        <PencilLine size={14} /> {t('edit_class')}
+                      </button>
+                      <button
+                        className="btn btn-danger btn-sm"
+                        onClick={() => onDeleteClass(tc)}
+                        title={lang === 'hi' ? 'क्लास हटाएँ' : 'Delete live class'}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   ) : (
                     <span>{tc.specialty.split('&')[0].trim()}</span>
                   )}

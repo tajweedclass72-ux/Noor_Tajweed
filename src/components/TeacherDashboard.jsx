@@ -371,6 +371,7 @@ export function TeacherDashboard({
             [targetTeacher.id]: {
               topic: meetTopic.trim() || 'Urdu Tajweed Class',
               meetUrl: result.meetUrl,
+              date: meetDate || todayIso,
               startTime: meetStart,
               endTime: meetEnd,
               statusOverride: meetStatus,
@@ -403,6 +404,9 @@ export function TeacherDashboard({
             : 'Meet link generated!',
         'success'
       );
+      if (autoPublishMeet) {
+        onNavigate('classes', targetTeacher.id);
+      }
     } catch (err) {
       setGMeetFeedback({
         type: 'error',
@@ -443,6 +447,7 @@ export function TeacherDashboard({
         [targetTeacher.id]: {
           topic: meetTopic.trim(),
           meetUrl: safeUrl,
+          date: meetDate || todayIso,
           startTime: meetStart,
           endTime: meetEnd,
           statusOverride: meetStatus,
@@ -452,6 +457,26 @@ export function TeacherDashboard({
       }
     }));
     onToast(lang === 'hi' ? 'क्लास लिंक लाइव हो गया!' : "Today's class published!", 'success');
+    onNavigate('classes', targetTeacher.id);
+  };
+
+  const handleDeleteCurrentClass = () => {
+    if (!db.classes[targetTeacher.id]) return;
+    const ok = window.confirm(
+      lang === 'hi'
+        ? `क्या ${targetTeacher.name} की लाइव/शेड्यूल की गई क्लास को हटाना है?`
+        : `Delete the live/scheduled class for ${targetTeacher.name}?`
+    );
+    if (!ok) return;
+    onUpdateDB((prev) => {
+      const nextClasses = { ...prev.classes };
+      delete nextClasses[targetTeacher.id];
+      return { ...prev, classes: nextClasses };
+    });
+    setMeetUrl('');
+    setMeetTopic('');
+    setMeetNote('');
+    onToast(lang === 'hi' ? 'लाइव क्लास हटा दी गई' : 'Live class deleted');
   };
 
   const handleNoticeSubmit = (e) => {
@@ -970,6 +995,16 @@ export function TeacherDashboard({
                 >
                   {lang === 'hi' ? 'स्टूडेंट व्यू देखें' : 'Preview on Classes Page'}
                 </button>
+                {db.classes[targetTeacher.id] && (
+                  <button
+                    className="btn btn-danger"
+                    type="button"
+                    onClick={handleDeleteCurrentClass}
+                  >
+                    <Trash2 size={15} />{' '}
+                    {lang === 'hi' ? 'क्लास डिलीट करें' : 'Delete Live Class'}
+                  </button>
+                )}
               </div>
             </form>
           </div>

@@ -232,6 +232,20 @@ export default function App() {
               setDashTab('meet');
               setView('dashboard');
             }}
+            onDeleteClass={(tc) => {
+              const ok = window.confirm(
+                lang === 'hi'
+                  ? `क्या ${tc.name} की लाइव/शेड्यूल की गई क्लास को हटाना है?`
+                  : `Delete the live/scheduled class for ${tc.name}?`
+              );
+              if (!ok) return;
+              setDb((prev) => {
+                const nextClasses = { ...prev.classes };
+                delete nextClasses[tc.id];
+                return { ...prev, classes: nextClasses };
+              });
+              showToast(lang === 'hi' ? 'लाइव क्लास हटा दी गई' : 'Live class deleted');
+            }}
             onCopyUrl={handleCopyUrl}
             lang={lang}
             t={t}
