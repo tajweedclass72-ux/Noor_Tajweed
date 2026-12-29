@@ -167,12 +167,12 @@ export function ClassesView({
         </div>
       ) : (
         <div className="classes-grid">
-          {filteredMeetings.map(({ cls, tc }) => {
+          {filteredMeetings.map(({ cls, tc }, idx) => {
             const status = computeClassStatus(cls);
             const meetUrl = sanitizeUrl(cls.meetUrl) || 'https://meet.google.com/new';
 
             return (
-              <article key={cls.id} className={`class-card ${status === 'live' ? 'is-live' : ''}`}>
+              <article key={`${cls.id}-${idx}`} className={`class-card ${status === 'live' ? 'is-live' : ''}`}>
                 <div className="class-card-top">
                   <div className="teacher-identity">
                     <div className="avatar" style={{ background: tc.color }}>

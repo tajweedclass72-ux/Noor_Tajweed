@@ -91,12 +91,15 @@ export function uid(prefix) {
  */
 export function normalizeClasses(rawClasses) {
   if (Array.isArray(rawClasses)) {
+    const seen = new Set();
     return rawClasses
       .filter((c) => c && c.teacherId)
-      .map((c, idx) => ({
-        ...c,
-        id: c.id || `c_mig_${c.teacherId}_${idx}`
-      }));
+      .map((c, idx) => {
+        let id = c.id || `c_mig_${c.teacherId}_${idx}`;
+        if (seen.has(id)) id = `${id}_${idx}`;
+        seen.add(id);
+        return { ...c, id };
+      });
   }
   if (rawClasses && typeof rawClasses === 'object') {
     const todayIso = new Date().toISOString().slice(0, 10);
