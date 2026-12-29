@@ -90,7 +90,7 @@ export function NavDrawer({
           >
             <span className="drawer-item-icon"><Users size={19} /></span>
             <span className="drawer-item-body">
-              <strong>{lang === 'hi' ? `सभी टीचर्स (${teacherCount})` : `All Teachers (${teacherCount})`}</strong>
+              <strong>{lang === 'ar' ? `جميع المعلمات (${teacherCount})` : `All Teachers (${teacherCount})`}</strong>
               <small>{t('nav_teachers_desc')}</small>
             </span>
           </button>
@@ -101,7 +101,7 @@ export function NavDrawer({
           >
             <span className="drawer-item-icon"><GraduationCap size={19} /></span>
             <span className="drawer-item-body">
-              <strong>{lang === 'hi' ? `सभी स्टूडेंट्स (${studentCount})` : `All Students (${studentCount})`}</strong>
+              <strong>{lang === 'ar' ? `جميع الطالبات (${studentCount})` : `All Students (${studentCount})`}</strong>
               <small>{t('nav_students_desc')}</small>
             </span>
           </button>
@@ -117,8 +117,8 @@ export function NavDrawer({
               <small>
                 {currentTeacher
                   ? currentTeacher.role === 'admin'
-                    ? lang === 'hi'
-                      ? 'हेड टीचर (सभी बैच)'
+                    ? lang === 'ar'
+                      ? 'المعلمة الرئيسية (كل الصلاحيات)'
                       : 'Head Teacher · All Access'
                     : t('teacher_dashboard_desc')
                   : t('teacher_dashboard_desc')}

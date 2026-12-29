@@ -38,7 +38,9 @@ function loadInitialDB() {
 export default function App() {
   const [db, setDb] = useState(loadInitialDB);
   const [view, setView] = useState('classes');
-  const [lang, setLang] = useState(() => localStorage.getItem('nta_lang') || 'en');
+  const [lang, setLang] = useState(() =>
+    localStorage.getItem('nta_lang') === 'ar' ? 'ar' : 'en'
+  );
   const [selectedTeacherId, setSelectedTeacherId] = useState(
     () => localStorage.getItem('nta_my_teacher') || 'all'
   );
@@ -123,6 +125,8 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('nta_lang', lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
   const t = useCallback(
@@ -165,7 +169,7 @@ export default function App() {
     const tc = db.teachers.find((x) => x.id === teacherId);
     if (!tc || tc.pin !== pin) {
       showToast(
-        lang === 'hi' ? 'गलत PIN — फिर से कोशिश करें' : 'Incorrect PIN. Please try again.',
+        lang === 'ar' ? 'رمز PIN غير صحيح — حاولي مجدداً' : 'Incorrect PIN. Please try again.',
         'error'
       );
       return;
@@ -186,7 +190,7 @@ export default function App() {
     setEditingNoteId(null);
     sessionStorage.removeItem('nta_auth_teacher');
     setDrawerOpen(false);
-    showToast(lang === 'hi' ? 'लॉग आउट हो गया' : 'Signed out to student view');
+    showToast(lang === 'ar' ? 'تم تسجيل الخروج' : 'Signed out to student view');
     setView('classes');
   };
 
@@ -228,7 +232,7 @@ export default function App() {
         tc.id === teacherId ? { ...tc, students: [...(tc.students || []), clean] } : tc
       )
     }));
-    showToast(lang === 'hi' ? `${clean} जुड़ गईं!` : `${clean} added`, 'success');
+    showToast(lang === 'ar' ? `تمت إضافة ${clean}` : `${clean} added`, 'success');
   };
 
   const handleRenameStudentGlobal = (teacherId, studentIndex, oldName, newName) => {
@@ -259,7 +263,7 @@ export default function App() {
       )
     }));
     showToast(
-      lang === 'hi' ? `नाम अपडेट हुआ: ${clean}` : `Renamed to ${clean}`,
+      lang === 'ar' ? `تم تحديث الاسم: ${clean}` : `Renamed to ${clean}`,
       'success'
     );
   };
@@ -267,8 +271,8 @@ export default function App() {
   const handleRemoveStudentGlobal = (teacherId, studentIndex, studentName) => {
     const tc = db.teachers.find((x) => x.id === teacherId);
     const ok = window.confirm(
-      lang === 'hi'
-        ? `क्या ${studentName} को ${tc ? tc.name : 'बैच'} से हटाना है?`
+      lang === 'ar'
+        ? `هل تريد إزالة ${studentName} من حلقة ${tc ? tc.name : ''}؟`
         : `Remove ${studentName} from ${tc ? tc.name : 'this batch'}?`
     );
     if (!ok) return;
@@ -280,7 +284,7 @@ export default function App() {
           : item
       )
     }));
-    showToast(lang === 'hi' ? `${studentName} को हटाया गया` : `${studentName} removed`);
+    showToast(lang === 'ar' ? `تمت إزالة ${studentName}` : `${studentName} removed`);
   };
 
   useEffect(() => {
@@ -303,7 +307,7 @@ export default function App() {
         onNavigate={navigateTo}
         onOpenDrawer={() => setDrawerOpen(true)}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
         currentTeacher={currentTeacher}
         onAuthClick={() => (currentTeacher ? navigateTo('dashboard') : setShowLoginModal(true))}
         t={t}
@@ -364,8 +368,8 @@ export default function App() {
             }}
             onDeleteClass={(cls, tc) => {
               const ok = window.confirm(
-                lang === 'hi'
-                  ? `क्या "${cls.topic}" (${tc.name}) की क्लास को हटाना है?`
+                lang === 'ar'
+                  ? `هل تريد حذف حصة "${cls.topic}" (${tc.name})؟`
                   : `Delete "${cls.topic}" (${tc.name})?`
               );
               if (!ok) return;
@@ -374,7 +378,7 @@ export default function App() {
                 classes: normalizeClasses(prev.classes).filter((c) => c.id !== cls.id)
               }));
               if (editingClassId === cls.id) setEditingClassId(null);
-              showToast(lang === 'hi' ? 'क्लास हटा दी गई' : 'Class deleted');
+              showToast(lang === 'ar' ? 'تم حذف الحصة' : 'Class deleted');
             }}
             onCopyUrl={handleCopyUrl}
             lang={lang}
@@ -410,13 +414,13 @@ export default function App() {
             onDeleteResult={(id) => {
               if (
                 window.confirm(
-                  lang === 'hi'
-                    ? 'क्या यह टेस्ट रिज़ल्ट हटाना है?'
+                  lang === 'ar'
+                    ? 'هل تريد حذف نتيجة هذا الاختبار نهائياً؟'
                     : 'Delete this test result permanently?'
                 )
               ) {
                 updateDB((prev) => ({ ...prev, results: prev.results.filter((r) => r.id !== id) }));
-                showToast(lang === 'hi' ? 'रिज़ल्ट हटाया गया' : 'Test result deleted');
+                showToast(lang === 'ar' ? 'تم حذف النتيجة' : 'Test result deleted');
               }
             }}
             lang={lang}
@@ -456,7 +460,66 @@ export default function App() {
         {view === 'teachers' && (
           <TeachersView
             db={db}
+            currentTeacher={currentTeacher}
+            onAddTeacher={(teacherObj, classObj) => {
+              updateDB((prev) => ({
+                ...prev,
+                teachers: [...prev.teachers, teacherObj],
+                classes: [...normalizeClasses(prev.classes), classObj]
+              }));
+              showToast(
+                lang === 'ar'
+                  ? `تمت إضافة ${teacherObj.name}`
+                  : `${teacherObj.name} added to academy!`,
+                'success'
+              );
+            }}
+            onUpdateTeacherPin={(tc, nextPin) => {
+              if (!nextPin || nextPin.length < 4) {
+                showToast(
+                  lang === 'ar'
+                    ? 'يجب أن يكون رمز PIN 4 أرقام على الأقل.'
+                    : 'PIN must be at least 4 digits.',
+                  'error'
+                );
+                return;
+              }
+              updateDB((prev) => ({
+                ...prev,
+                teachers: prev.teachers.map((item) =>
+                  item.id === tc.id ? { ...item, pin: nextPin } : item
+                )
+              }));
+              showToast(
+                lang === 'ar' ? `تم تحديث PIN لـ ${tc.name}` : `PIN updated for ${tc.name}!`,
+                'success'
+              );
+            }}
+            onRemoveTeacher={(tc) => {
+              if (tc.role === 'admin' || (currentTeacher && tc.id === currentTeacher.id)) return;
+              const testCount = db.results.filter((r) => r.teacherId === tc.id).length;
+              const noteCount = db.notes.filter((n) => n.teacherId === tc.id).length;
+              const ok = window.confirm(
+                lang === 'ar'
+                  ? `هل تريد إزالة ${tc.name}؟ سيتم حذف حصصها و${testCount} اختبار و${noteCount} مذكرة.`
+                  : `Remove ${tc.name}?\nThis will also remove their classes, ${tc.students.length} students, ${testCount} tests, and ${noteCount} notes.`
+              );
+              if (!ok) return;
+              updateDB((prev) => ({
+                ...prev,
+                teachers: prev.teachers.filter((item) => item.id !== tc.id),
+                classes: normalizeClasses(prev.classes).filter((c) => c.teacherId !== tc.id),
+                results: prev.results.filter((r) => r.teacherId !== tc.id),
+                notes: prev.notes.filter((n) => n.teacherId !== tc.id)
+              }));
+              if (selectedTeacherId === tc.id) selectTeacherFilter('all');
+              if (dashTargetTeacherId === tc.id && currentTeacher) {
+                setDashTargetTeacherId(currentTeacher.id);
+              }
+              showToast(lang === 'ar' ? `تمت إزالة ${tc.name}` : `${tc.name} removed`);
+            }}
             onJumpToTeacher={(targetView, tid) => navigateTo(targetView, tid)}
+            lang={lang}
             t={t}
           />
         )}
@@ -528,6 +591,21 @@ export default function App() {
             <span className="footer-dot">•</span>
             <span>{t('footer_tagline')}</span>
           </div>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <span
+              style={{
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                padding: '3px 12px',
+                borderRadius: 999,
+                background: '#E9F4F0',
+                color: '#0E5A47',
+                border: '1px solid #C5E0D7'
+              }}
+            >
+              Created by Siraj Spidy
+            </span>
+          </div>
           <div className="footer-meta" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span>{t('footer_readonly_note')}</span>
             <span
@@ -555,19 +633,6 @@ export default function App() {
                 : cloudStatus === 'error'
                   ? '● Offline / Local'
                   : '● Syncing...'}
-            </span>
-            <span
-              style={{
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                padding: '2px 10px',
-                borderRadius: 999,
-                background: '#E9F4F0',
-                color: '#0E5A47',
-                border: '1px solid #C5E0D7'
-              }}
-            >
-              Created by Siraj Spidy
             </span>
           </div>
         </div>

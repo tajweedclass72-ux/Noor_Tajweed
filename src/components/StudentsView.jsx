@@ -106,23 +106,23 @@ export function StudentsView({
           <div className="summary-tile-label">{t('stat_students')}</div>
           <div className="summary-tile-value">{allStudents.length}</div>
           <div className="summary-tile-sub">
-            {lang === 'hi' ? 'कुल एनरोल्ड' : 'Total enrolled'}
+            {lang === 'ar' ? 'إجمالي المسجّلات' : 'Total enrolled'}
           </div>
         </div>
         <div className="summary-tile">
           <div className="summary-tile-label">{t('stat_teachers')}</div>
           <div className="summary-tile-value">{db.teachers.length}</div>
           <div className="summary-tile-sub">
-            {lang === 'hi' ? 'सक्रिय बैच' : 'Active batches'}
+            {lang === 'ar' ? 'الحلقات النشطة' : 'Active batches'}
           </div>
         </div>
         <div className="summary-tile">
           <div className="summary-tile-label">
-            {lang === 'hi' ? 'औसत बैच साइज़' : 'Avg Batch Size'}
+            {lang === 'ar' ? 'متوسط حجم الحلقة' : 'Avg Batch Size'}
           </div>
           <div className="summary-tile-value">{avgBatch}</div>
           <div className="summary-tile-sub">
-            {lang === 'hi' ? 'स्टूडेंट्स प्रति टीचर' : 'Students per teacher'}
+            {lang === 'ar' ? 'طالبات لكل معلمة' : 'Students per teacher'}
           </div>
         </div>
       </div>
@@ -130,15 +130,15 @@ export function StudentsView({
       {currentTeacher && (
         <div className="panel-card" style={{ marginBottom: 18 }}>
           <h3 className="panel-title">
-            {lang === 'hi' ? 'नया स्टूडेंट जोड़ें' : 'Add New Student'}
+            {lang === 'ar' ? 'إضافة طالبة جديدة' : 'Add New Student'}
           </h3>
           <p className="panel-sub" style={{ marginBottom: 12 }}>
             {isAdmin
-              ? lang === 'hi'
-                ? 'हेड टीचर किसी भी टीचर के बैच में स्टूडेंट जोड़, नाम बदल या हटा सकती हैं।'
+              ? lang === 'ar'
+                ? 'بصفتك المعلمة الرئيسية يمكنك إضافة أو تعديل أو حذف الطالبات في أي حلقة.'
                 : 'As Head Teacher, you can add, rename, or remove students in any batch.'
-              : lang === 'hi'
-                ? `आप (${currentTeacher.name}) अपने बैच में स्टूडेंट जोड़, नाम बदल या हटा सकती हैं।`
+              : lang === 'ar'
+                ? `إدارة الطالبات في حلقتك (${currentTeacher.name}).`
                 : `Manage students in your own batch (${currentTeacher.name}).`}
           </p>
           <form
@@ -161,7 +161,7 @@ export function StudentsView({
             <input
               type="text"
               required
-              placeholder={lang === 'hi' ? 'नए स्टूडेंट का पूरा नाम' : 'New student full name'}
+              placeholder={lang === 'ar' ? 'الاسم الكامل للطالبة الجديدة' : 'New student full name'}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               style={{
@@ -174,7 +174,7 @@ export function StudentsView({
               }}
             />
             <button className="btn btn-primary" type="submit">
-              <Plus size={15} /> {lang === 'hi' ? 'जोड़ें' : 'Add Student'}
+              <Plus size={15} /> {lang === 'ar' ? 'إضافة' : 'Add Student'}
             </button>
           </form>
         </div>
@@ -216,10 +216,10 @@ export function StudentsView({
                 <tr>
                   <th style={{ width: 46 }}>#</th>
                   <th>{t('col_student')}</th>
-                  <th>{lang === 'hi' ? 'टीचर / बैच' : 'Teacher / Batch'}</th>
-                  <th>{lang === 'hi' ? 'ताज़ा स्कोर' : 'Latest Score'}</th>
+                  <th>{lang === 'ar' ? 'المعلمة / الحلقة' : 'Teacher / Batch'}</th>
+                  <th>{lang === 'ar' ? 'آخر درجة' : 'Latest Score'}</th>
                   <th style={{ textAlign: 'right' }}>
-                    {lang === 'hi' ? 'एक्शन' : 'Actions'}
+                    {lang === 'ar' ? 'إجراءات' : 'Actions'}
                   </th>
                 </tr>
               </thead>
@@ -316,7 +316,7 @@ export function StudentsView({
                                 onClick={() => commitEdit(item)}
                                 title="Save name"
                               >
-                                <Check size={14} /> {lang === 'hi' ? 'सेव' : 'Save'}
+                                <Check size={14} /> {lang === 'ar' ? 'حفظ' : 'Save'}
                               </button>
                               <button
                                 className="btn btn-outline btn-sm"
@@ -331,16 +331,16 @@ export function StudentsView({
                               <button
                                 className="btn btn-outline btn-sm"
                                 onClick={() => startEdit(item)}
-                                title={lang === 'hi' ? 'नाम बदलें' : 'Rename student'}
+                                title={lang === 'ar' ? 'تعديل الاسم' : 'Rename student'}
                               >
-                                <PencilLine size={14} /> {lang === 'hi' ? 'नाम बदलें' : 'Edit'}
+                                <PencilLine size={14} /> {lang === 'ar' ? 'تعديل' : 'Edit'}
                               </button>
                               <button
                                 className="btn btn-danger btn-sm"
                                 onClick={() =>
                                   onRemoveStudent(item.teacher.id, item.studentIndex, item.name)
                                 }
-                                title={lang === 'hi' ? 'स्टूडेंट हटाएँ' : 'Remove student'}
+                                title={lang === 'ar' ? 'إزالة الطالبة' : 'Remove student'}
                               >
                                 <Trash2 size={14} />
                               </button>

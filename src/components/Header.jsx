@@ -83,9 +83,9 @@ export function Header({
           <button
             className="lang-toggle"
             onClick={onToggleLang}
-            title="Switch language / भाषा बदलें"
+            title="Switch language / تغيير اللغة"
           >
-            {lang === 'en' ? 'हिंदी' : 'EN'}
+            {lang === 'en' ? 'العربية' : 'EN'}
           </button>
 
           <button
@@ -95,7 +95,7 @@ export function Header({
             {currentTeacher ? <LayoutDashboard size={16} /> : <LogIn size={16} />}
             <span>
               {currentTeacher
-                ? `${shortName} · ${lang === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}`
+                ? `${shortName} · ${lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'}`
                 : t('teacher_login')}
             </span>
           </button>

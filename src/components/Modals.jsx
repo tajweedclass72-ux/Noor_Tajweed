@@ -16,10 +16,10 @@ export function LoginModal({ teachers, onClose, onLogin, lang }) {
       <div className="modal-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <h3>{lang === 'hi' ? 'टीचर लॉगिन (सिर्फ टीचर्स)' : 'Teacher Login'}</h3>
+            <h3>{lang === 'ar' ? 'دخول المعلمة (للمعلمات فقط)' : 'Teacher Login'}</h3>
             <p>
-              {lang === 'hi'
-                ? 'Google Meet लिंक, टेस्ट रिज़ल्ट और नोट्स अपडेट करने के लिए लॉगिन करें।'
+              {lang === 'ar'
+                ? 'الطالبات لا يحتجن لتسجيل الدخول. تسجيل الدخول للمعلمات لنشر التحديثات.'
                 : 'Students do not need a login. Teachers sign in to publish updates.'}
             </p>
           </div>
@@ -30,7 +30,7 @@ export function LoginModal({ teachers, onClose, onLogin, lang }) {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group" style={{ marginBottom: 13 }}>
-            <label htmlFor="loginTeacherSelect">{lang === 'hi' ? 'टीचर चुनें' : 'Select Teacher'}</label>
+            <label htmlFor="loginTeacherSelect">{lang === 'ar' ? 'اختر المعلمة' : 'Select Teacher'}</label>
             <select
               id="loginTeacherSelect"
               value={teacherId}
@@ -47,7 +47,7 @@ export function LoginModal({ teachers, onClose, onLogin, lang }) {
           </div>
 
           <div className="form-group" style={{ marginBottom: 16 }}>
-            <label htmlFor="loginPinInput">{lang === 'hi' ? 'टीचर PIN' : 'Teacher PIN'}</label>
+            <label htmlFor="loginPinInput">{lang === 'ar' ? 'رمز الدخول (PIN)' : 'Teacher PIN'}</label>
             <input
               id="loginPinInput"
               type="password"
@@ -61,7 +61,7 @@ export function LoginModal({ teachers, onClose, onLogin, lang }) {
           </div>
 
           <button className="btn btn-primary btn-block" type="submit">
-            {lang === 'hi' ? 'लॉगिन करें' : 'Sign In to Dashboard'}
+            {lang === 'ar' ? 'تسجيل الدخول إلى لوحة التحكم' : 'Sign In to Dashboard'}
           </button>
         </form>
       </div>
@@ -83,7 +83,7 @@ export function NoteReaderModal({ note, teacher, onClose, lang, t }) {
           <div>
             <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 8 }}>
               <span className="chapter-pill">
-                {lang === 'hi' ? 'चैप्टर' : 'Chapter'} {note.chapterNumber}
+                {lang === 'ar' ? 'الفصل' : 'Chapter'} {note.chapterNumber}
               </span>
               {note.cycleLabel && <span className="cycle-badge">{note.cycleLabel}</span>}
             </div>
@@ -156,10 +156,10 @@ export function NoticeModal({ announcement, onClose, onSave, lang }) {
       <div className="modal-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <h3>{lang === 'hi' ? 'सूचना अपडेट करें' : 'Edit Notice Banner'}</h3>
+            <h3>{lang === 'ar' ? 'تعديل شريط التنبيه' : 'Edit Notice Banner'}</h3>
             <p>
-              {lang === 'hi'
-                ? 'यह संदेश होम पेज के सबसे ऊपर दिखेगा।'
+              {lang === 'ar'
+                ? 'تظهر هذه الرسالة في أعلى الصفحة الرئيسية لجميع الطالبات.'
                 : 'Displayed prominently at the top of the portal.'}
             </p>
           </div>

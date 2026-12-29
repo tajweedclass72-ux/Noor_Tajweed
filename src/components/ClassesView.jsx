@@ -79,7 +79,7 @@ export function ClassesView({
               onClick={() => onQuickAddClass(currentTeacher.id)}
             >
               <Plus size={16} />
-              <span>{lang === 'hi' ? 'नई क्लास शेड्यूल करें' : 'Schedule New Class'}</span>
+              <span>{lang === 'ar' ? 'جدولة حصة جديدة' : 'Schedule New Class'}</span>
             </button>
           )}
         </div>
@@ -107,7 +107,7 @@ export function ClassesView({
         <div className="my-teacher-banner">
           <span>
             {t('filter_my_teacher')} <strong>{selectedTeacher.name}</strong> (
-            {lang === 'hi' ? 'यह पसंद याद रखी गई है' : 'saved as your teacher'})
+            {lang === 'ar' ? 'محفوظ كمعلمتك المفضلة' : 'saved as your teacher'})
           </span>
           <button className="btn btn-outline btn-sm" onClick={() => onSelectTeacher('all')}>
             {t('show_all')}
@@ -139,15 +139,15 @@ export function ClassesView({
           <div style={{ fontSize: '2rem', color: 'var(--gold)' }}>✦</div>
           <h3>
             {selectedTeacher
-              ? lang === 'hi'
-                ? 'अभी कोई लाइव क्लास शेड्यूल नहीं है'
+              ? lang === 'ar'
+                ? 'لا توجد حصة مجدولة حالياً'
                 : 'No live class scheduled yet'
               : t('empty_title')}
           </h3>
           <p>
             {selectedTeacher
-              ? lang === 'hi'
-                ? `${selectedTeacher.name} की कोई सक्रिय क्लास अभी शेड्यूल नहीं है।`
+              ? lang === 'ar'
+                ? `لا توجد حصة نشطة حالياً لدى ${selectedTeacher.name}.`
                 : `${selectedTeacher.name} does not have an active class posted right now.`
               : t('empty_desc')}
           </p>
@@ -157,7 +157,7 @@ export function ClassesView({
                 className="btn btn-primary"
                 onClick={() => onQuickAddClass(selectedTeacher.id)}
               >
-                <Plus size={15} /> {lang === 'hi' ? 'नई क्लास बनाएँ' : 'Schedule New Class'}
+                <Plus size={15} /> {lang === 'ar' ? 'جدولة حصة جديدة' : 'Schedule New Class'}
               </button>
             )}
             <button className="btn btn-outline" onClick={onResetFilters}>
@@ -248,12 +248,12 @@ export function ClassesView({
                         className="btn btn-ghost btn-sm"
                         onClick={() => onEditClass(cls)}
                       >
-                        <PencilLine size={14} /> {lang === 'hi' ? 'एडिट' : 'Edit'}
+                        <PencilLine size={14} /> {lang === 'ar' ? 'تعديل' : 'Edit'}
                       </button>
                       <button
                         className="btn btn-danger btn-sm"
                         onClick={() => onDeleteClass(cls, tc)}
-                        title={lang === 'hi' ? 'क्लास हटाएँ' : 'Delete class'}
+                        title={lang === 'ar' ? 'حذف الحصة' : 'Delete class'}
                       >
                         <Trash2 size={14} />
                       </button>

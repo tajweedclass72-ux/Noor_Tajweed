@@ -62,7 +62,7 @@ export function ResultsView({
           </button>
           {currentTeacher && (
             <button className="btn btn-primary" onClick={onAddNewResult}>
-              <Plus size={15} /> {lang === 'hi' ? 'नया रिज़ल्ट डालें' : 'Post New Test'}
+              <Plus size={15} /> {lang === 'ar' ? 'إضافة اختبار جديد' : 'Post New Test'}
             </button>
           )}
         </div>
@@ -72,7 +72,7 @@ export function ResultsView({
         <div className="summary-tile">
           <div className="summary-tile-label">{t('total_tests')}</div>
           <div className="summary-tile-value">{filtered.length}</div>
-          <div className="summary-tile-sub">{lang === 'hi' ? 'नए सबसे ऊपर' : 'Newest listed first'}</div>
+          <div className="summary-tile-sub">{lang === 'ar' ? 'الأحدث أولاً' : 'Newest listed first'}</div>
         </div>
         <div className="summary-tile">
           <div className="summary-tile-label">{t('avg_score')}</div>
@@ -162,13 +162,13 @@ export function ResultsView({
                     <h3 className="test-title">{res.title}</h3>
                     <span className="test-meta">
                       {formatDateDisplay(res.testDate, lang)} · {fullEntries.length}{' '}
-                      {t('students_count')} · {lang === 'hi' ? 'कुल अंक' : 'Total'}: {total}
+                      {t('students_count')} · {lang === 'ar' ? 'الدرجة الكاملة' : 'Total'}: {total}
                     </span>
                   </div>
                   <div className="test-header-right">
                     <div className="test-avg-pill">
                       <strong>{avgPct}%</strong>
-                      <span>{lang === 'hi' ? 'औसत' : 'Avg'}</span>
+                      <span>{lang === 'ar' ? 'المتوسط' : 'Avg'}</span>
                     </div>
                     <ChevronDown className="chevron-icon" size={20} />
                   </div>
@@ -182,13 +182,13 @@ export function ResultsView({
                           className="btn btn-outline btn-sm"
                           onClick={() => onEditResult(res)}
                         >
-                          <PencilLine size={14} /> {lang === 'hi' ? 'बदलें' : 'Edit'}
+                          <PencilLine size={14} /> {lang === 'ar' ? 'تعديل' : 'Edit'}
                         </button>
                         <button
                           className="btn btn-danger btn-sm"
                           onClick={() => onDeleteResult(res.id)}
                         >
-                          <Trash2 size={14} /> {lang === 'hi' ? 'हटाएँ' : 'Delete'}
+                          <Trash2 size={14} /> {lang === 'ar' ? 'حذف' : 'Delete'}
                         </button>
                       </div>
                     )}

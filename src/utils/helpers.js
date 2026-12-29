@@ -19,7 +19,7 @@ export function formatDateDisplay(isoDate, lang = 'en') {
   if (!isoDate) return '';
   const d = new Date(isoDate + 'T00:00:00');
   if (Number.isNaN(d.getTime())) return isoDate;
-  return d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+  return d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric'
@@ -27,7 +27,7 @@ export function formatDateDisplay(isoDate, lang = 'en') {
 }
 
 export function getTodayHeaderDate(lang = 'en') {
-  return new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+  return new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-IN', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

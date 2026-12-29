@@ -43,7 +43,7 @@ export function NotesView({
         </div>
         {currentTeacher && (
           <button className="btn btn-primary" onClick={onAddNewNote}>
-            <Plus size={15} /> {lang === 'hi' ? 'नया नोट जोड़ें' : 'Add Chapter Note'}
+            <Plus size={15} /> {lang === 'ar' ? 'إضافة مذكرة فصل' : 'Add Chapter Note'}
           </button>
         )}
       </div>
@@ -86,7 +86,7 @@ export function NotesView({
               <article key={n.id} className="note-card">
                 <div className="note-card-head">
                   <span className="chapter-pill">
-                    {lang === 'hi' ? 'चैप्टर' : 'Chapter'} {n.chapterNumber} · {n.cycleLabel || ''}
+                    {lang === 'ar' ? 'الفصل' : 'Chapter'} {n.chapterNumber} · {n.cycleLabel || ''}
                   </span>
                   <span className="note-date">{formatDateDisplay(n.date, lang)}</span>
                 </div>

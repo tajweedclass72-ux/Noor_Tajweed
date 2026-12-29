@@ -164,8 +164,8 @@ export function TeacherDashboard({
     const pin = newTeacherPin.trim();
     if (!name || pin.length < 4) {
       onToast(
-        lang === 'hi'
-          ? 'कृपया टीचर का नाम और कम से कम 4 अंकों का PIN डालें।'
+        lang === 'ar'
+          ? 'يرجى إدخال اسم المعلمة ورمز PIN من 4 أرقام على الأقل.'
           : 'Please enter a teacher name and a PIN of at least 4 digits.',
         'error'
       );
@@ -212,7 +212,7 @@ export function TeacherDashboard({
     setNewTeacherDays('Mon – Sat');
     setNewTeacherColor(TEACHER_COLORS[(db.teachers.length + 1) % TEACHER_COLORS.length]);
     onToast(
-      lang === 'hi' ? `${name} जुड़ गईं!` : `${name} added to academy!`,
+      lang === 'ar' ? `${name} تمت إضافتها!` : `${name} added to academy!`,
       'success'
     );
   };
@@ -221,7 +221,7 @@ export function TeacherDashboard({
     const nextPin = String(pinDrafts[tc.id] ?? '').trim();
     if (nextPin.length < 4) {
       onToast(
-        lang === 'hi' ? 'PIN कम से कम 4 अंकों का होना चाहिए।' : 'PIN must be at least 4 digits.',
+        lang === 'ar' ? 'يجب أن يكون رمز PIN مكوناً من 4 أرقام على الأقل.' : 'PIN must be at least 4 digits.',
         'error'
       );
       return;
@@ -234,7 +234,7 @@ export function TeacherDashboard({
     }));
     setPinDrafts((prev) => ({ ...prev, [tc.id]: '' }));
     onToast(
-      lang === 'hi' ? `${tc.name} का PIN अपडेट हुआ!` : `PIN updated for ${tc.name}!`,
+      lang === 'ar' ? `تم تحديث رمز PIN لـ ${tc.name}!` : `PIN updated for ${tc.name}!`,
       'success'
     );
   };
@@ -242,8 +242,8 @@ export function TeacherDashboard({
   const handleRemoveTeacher = (tc) => {
     if (tc.role === 'admin' || tc.id === currentTeacher.id) {
       onToast(
-        lang === 'hi'
-          ? 'हेड टीचर को नहीं हटाया जा सकता।'
+        lang === 'ar'
+          ? 'لا يمكن إزالة حساب المعلمة الرئيسية.'
           : 'Head Teacher account cannot be removed.',
         'error'
       );
@@ -252,8 +252,8 @@ export function TeacherDashboard({
     const testCount = db.results.filter((r) => r.teacherId === tc.id).length;
     const noteCount = db.notes.filter((n) => n.teacherId === tc.id).length;
     const ok = window.confirm(
-      lang === 'hi'
-        ? `क्या ${tc.name} को हटाना है? इससे उनकी क्लास कार्ड, ${testCount} टेस्ट और ${noteCount} नोट्स भी हट जाएँगे।`
+      lang === 'ar'
+        ? `هل تريد إزالة ${tc.name}؟ سيتم حذف حصصها و${testCount} اختبار و${noteCount} مذكرة.`
         : `Remove ${tc.name}?\nThis will also remove their class card, ${tc.students.length} student roster entries, ${testCount} test results, and ${noteCount} notes.`
     );
     if (!ok) return;
@@ -269,7 +269,7 @@ export function TeacherDashboard({
     }));
 
     if (onTeacherRemoved) onTeacherRemoved(tc.id);
-    onToast(lang === 'hi' ? `${tc.name} को हटा दिया गया` : `${tc.name} removed`);
+    onToast(lang === 'ar' ? `تمت إزالة ${tc.name}` : `${tc.name} removed`);
   };
 
   useEffect(() => {
@@ -355,11 +355,11 @@ export function TeacherDashboard({
       setGMeetFeedback({
         type: 'success',
         message:
-          lang === 'hi'
-            ? 'Google Client ID सेव हो गया! अब "Auto-Generate Meet Link" दबाकर लिंक बनाएँ।'
+          lang === 'ar'
+            ? 'تم حفظ Google Client ID! اضغط الآن "إنشاء رابط Meet تلقائياً".'
             : 'Google Client ID saved! Click "Auto-Generate Meet Link" to create your first Meet.'
       });
-      onToast(lang === 'hi' ? 'Client ID सेव हुआ!' : 'Google Client ID saved!', 'success');
+      onToast(lang === 'ar' ? 'تم حفظ Client ID!' : 'Google Client ID saved!', 'success');
     } else {
       setGMeetFeedback(null);
       onToast('Google Client ID cleared');
@@ -372,8 +372,8 @@ export function TeacherDashboard({
       setGMeetFeedback({
         type: 'error',
         message:
-          lang === 'hi'
-            ? 'पहले नीचे अपना फ्री Google OAuth Client ID पेस्ट करके सेव करें।'
+          lang === 'ar'
+            ? 'يرجى لصق وحفظ Google OAuth Client ID المجاني في الإعدادات أدناه أولاً.'
             : 'Please paste and save your free Google OAuth Client ID in Quick Setup below first.'
       });
       return;
@@ -397,14 +397,14 @@ export function TeacherDashboard({
       setGMeetFeedback({
         type: 'success',
         message:
-          lang === 'hi'
-            ? `Google Meet लिंक ऊपर बॉक्स में भर गया है! अब नीचे "Publish Today's Class" दबाकर क्लासेस पेज पर पब्लिश करें।`
+          lang === 'ar'
+            ? `تم إنشاء رابط Google Meet وإدراجه أعلاه! اضغط "نشر الحصة" بالأسفل للنشر.`
             : `Google Meet link generated and filled above! Now click "Publish Today's Class" below to publish.`,
         eventUrl: result.eventUrl
       });
       onToast(
-        lang === 'hi'
-          ? 'Meet लिंक बन गया — अब Publish दबाएँ!'
+        lang === 'ar'
+          ? 'تم إنشاء الرابط — اضغط نشر الآن!'
           : 'Meet link generated — click Publish!',
         'success'
       );
@@ -413,7 +413,7 @@ export function TeacherDashboard({
         type: 'error',
         message: err?.message || 'Could not generate Google Meet link.'
       });
-      onToast(lang === 'hi' ? 'Meet बनाने में दिक्कत आई' : 'Meet generation failed', 'error');
+      onToast(lang === 'ar' ? 'تعذر إنشاء رابط Meet' : 'Meet generation failed', 'error');
     } finally {
       setIsGeneratingMeet(false);
     }
@@ -469,11 +469,11 @@ export function TeacherDashboard({
     if (onSetEditingClassId) onSetEditingClassId(null);
     onToast(
       editingClass
-        ? lang === 'hi'
-          ? 'क्लास अपडेट हो गई!'
+        ? lang === 'ar'
+          ? 'تم تحديث الحصة!'
           : 'Class updated!'
-        : lang === 'hi'
-          ? 'नई क्लास जोड़कर लाइव कर दी गई!'
+        : lang === 'ar'
+          ? 'تمت جدولة الحصة ونشرها!'
           : 'New class scheduled & added!',
       'success'
     );
@@ -482,8 +482,8 @@ export function TeacherDashboard({
 
   const handleDeleteMeeting = (cls) => {
     const ok = window.confirm(
-      lang === 'hi'
-        ? `क्या "${cls.topic}" (${cls.startTime}–${cls.endTime}) क्लास को हटाना है?`
+      lang === 'ar'
+        ? `هل تريد حذف حصة "${cls.topic}" (${cls.startTime}–${cls.endTime})؟`
         : `Delete "${cls.topic}" (${cls.startTime}–${cls.endTime})?`
     );
     if (!ok) return;
@@ -492,7 +492,7 @@ export function TeacherDashboard({
       classes: normalizeClasses(prev.classes).filter((c) => c.id !== cls.id)
     }));
     if (editingClassId === cls.id && onSetEditingClassId) onSetEditingClassId(null);
-    onToast(lang === 'hi' ? 'क्लास हटा दी गई' : 'Class deleted');
+    onToast(lang === 'ar' ? 'تم حذف الحصة' : 'Class deleted');
   };
 
   const handleNoticeSubmit = (e) => {
@@ -501,7 +501,7 @@ export function TeacherDashboard({
       ...prev,
       announcement: { text: noticeText.trim(), nextTestDate: nextTestDate.trim() }
     }));
-    onToast(lang === 'hi' ? 'सूचना अपडेट हो गई!' : 'Notice updated!', 'success');
+    onToast(lang === 'ar' ? 'تم تحديث التنبيه!' : 'Notice updated!', 'success');
   };
 
   const handleResultSubmit = (e) => {
@@ -535,11 +535,11 @@ export function TeacherDashboard({
     onSetEditingResultId(null);
     onToast(
       editingResult
-        ? lang === 'hi'
-          ? 'टेस्ट रिज़ल्ट अपडेट हुआ!'
+        ? lang === 'ar'
+          ? 'تم تحديث نتيجة الاختبار!'
           : 'Test result updated!'
-        : lang === 'hi'
-          ? 'नया रिज़ल्ट सबसे ऊपर पब्लिश हुआ!'
+        : lang === 'ar'
+          ? 'تم نشر النتيجة الجديدة في الأعلى!'
           : 'Published to top of Results!',
       'success'
     );
@@ -569,11 +569,11 @@ export function TeacherDashboard({
     onSetEditingNoteId(null);
     onToast(
       editingNote
-        ? lang === 'hi'
-          ? 'नोट अपडेट हो गया!'
+        ? lang === 'ar'
+          ? 'تم تحديث المذكرة!'
           : 'Note updated!'
-        : lang === 'hi'
-          ? 'नोट पब्लिश हो गया!'
+        : lang === 'ar'
+          ? 'تم نشر المذكرة!'
           : 'Note published!',
       'success'
     );
@@ -640,7 +640,7 @@ export function TeacherDashboard({
     }));
     setEditingStudentIdx(null);
     setEditingStudentDraft('');
-    onToast(lang === 'hi' ? `नाम अपडेट हुआ: ${clean}` : `Renamed to ${clean}`, 'success');
+    onToast(lang === 'ar' ? `تم تحديث الاسم: ${clean}` : `Renamed to ${clean}`, 'success');
   };
 
   const handleExportJSON = () => {
@@ -678,11 +678,11 @@ export function TeacherDashboard({
       <div className="dashboard-banner">
         <div>
           <h2>
-            {lang === 'hi' ? 'टीचर डैशबोर्ड' : 'Teacher Dashboard'} — {targetTeacher.name}
+            {lang === 'ar' ? 'لوحة تحكم المعلمة' : 'Teacher Dashboard'} — {targetTeacher.name}
           </h2>
           <p>
             {targetTeacher.batch} · {targetTeacher.students.length} {t('students_count')} ·{' '}
-            {lang === 'hi' ? 'सिर्फ टीचर्स ही एडिट कर सकती हैं' : 'Only teachers can publish changes'}
+            {lang === 'ar' ? 'التعديل متاح للمعلمات فقط' : 'Only teachers can publish changes'}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -732,15 +732,15 @@ export function TeacherDashboard({
 
       <div className="dash-tabs">
         {[
-          ['meet', `1. ${lang === 'hi' ? 'Google Meet लिंक' : 'Daily Google Meet'}`],
-          ['results', `2. ${lang === 'hi' ? '15-दिन टेस्ट रिज़ल्ट' : '15-Day Test Results'}`],
-          ['notes', `3. ${lang === 'hi' ? 'चैप्टर नोट्स' : 'Chapter Notes'}`],
-          ['students', `4. ${lang === 'hi' ? 'मेरे स्टूडेंट्स व बैकअप' : 'Students & Backup'}`],
+          ['meet', `1. ${lang === 'ar' ? 'روابط Google Meet' : 'Daily Google Meet'}`],
+          ['results', `2. ${lang === 'ar' ? 'نتائج 15 يوماً' : '15-Day Test Results'}`],
+          ['notes', `3. ${lang === 'ar' ? 'مذكرات الفصول' : 'Chapter Notes'}`],
+          ['students', `4. ${lang === 'ar' ? 'طالباتي والنسخ الاحتياطي' : 'Students & Backup'}`],
           ...(currentTeacher.role === 'admin'
             ? [
                 [
                   'teachers',
-                  `5. ${lang === 'hi' ? `टीचर्स मैनेज (${db.teachers.length})` : `Manage Teachers (${db.teachers.length})`}`
+                  `5. ${lang === 'ar' ? `إدارة المعلمات (${db.teachers.length})` : `Manage Teachers (${db.teachers.length})`}`
                 ]
               ]
             : [])
@@ -763,11 +763,11 @@ export function TeacherDashboard({
         <>
           <div className="panel-card">
             <h3 className="panel-title">
-              {lang === 'hi' ? 'रोज़ की Google Meet क्लास अपडेट करें' : "Publish Today's Google Meet Class"}
+              {lang === 'ar' ? 'نشر حصة Google Meet اليومية' : "Publish Today's Google Meet Class"}
             </h3>
             <p className="panel-sub">
-              {lang === 'hi'
-                ? 'टॉपिक, तारीख व समय भरें → Google Meet Link पेस्ट करें या नीचे Auto-Generate दबाएँ → फिर Publish Today\'s Class दबाकर Classes पेज पर लाइव करें।'
+              {lang === 'ar'
+                ? 'املأ العنوان والتاريخ والوقت ← الصق رابط Meet أو أنشئه تلقائياً ← اضغط نشر الحصة لعرضها مباشرة.'
                 : 'Fill topic, date & time → paste a Meet link or click Auto-Generate below → click Publish Today\'s Class to open it live on the Classes page.'}
             </p>
 
@@ -775,7 +775,7 @@ export function TeacherDashboard({
               <div className="form-grid">
                 <div className="form-group full">
                   <label htmlFor="meetTopicInput">
-                    {lang === 'hi' ? 'आज का टॉपिक / सबक *' : "Today's Lesson Topic *"}
+                    {lang === 'ar' ? 'عنوان درس اليوم *' : "Today's Lesson Topic *"}
                   </label>
                   <input
                     id="meetTopicInput"
@@ -786,7 +786,7 @@ export function TeacherDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="meetDateInput">{lang === 'hi' ? 'क्लास तारीख *' : 'Class Date *'}</label>
+                  <label htmlFor="meetDateInput">{lang === 'ar' ? 'تاريخ الحصة *' : 'Class Date *'}</label>
                   <input
                     id="meetDateInput"
                     type="date"
@@ -796,7 +796,7 @@ export function TeacherDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="meetDaysInput">{lang === 'hi' ? 'क्लास के दिन' : 'Class Days'}</label>
+                  <label htmlFor="meetDaysInput">{lang === 'ar' ? 'أيام الحصص' : 'Class Days'}</label>
                   <input
                     id="meetDaysInput"
                     type="text"
@@ -805,7 +805,7 @@ export function TeacherDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="meetStartInput">{lang === 'hi' ? 'शुरू समय *' : 'Start Time *'}</label>
+                  <label htmlFor="meetStartInput">{lang === 'ar' ? 'وقت البدء *' : 'Start Time *'}</label>
                   <input
                     id="meetStartInput"
                     type="time"
@@ -815,7 +815,7 @@ export function TeacherDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="meetEndInput">{lang === 'hi' ? 'खत्म समय *' : 'End Time *'}</label>
+                  <label htmlFor="meetEndInput">{lang === 'ar' ? 'وقت الانتهاء *' : 'End Time *'}</label>
                   <input
                     id="meetEndInput"
                     type="time"
@@ -825,7 +825,7 @@ export function TeacherDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="meetStatusInput">{lang === 'hi' ? 'क्लास स्टेटस' : 'Class Status'}</label>
+                  <label htmlFor="meetStatusInput">{lang === 'ar' ? 'حالة الحصة' : 'Class Status'}</label>
                   <select
                     id="meetStatusInput"
                     value={meetStatus}
@@ -839,7 +839,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="meetNoteInput">
-                    {lang === 'hi' ? 'स्टूडेंट्स के लिए छोटा संदेश' : 'Short Reminder (Optional)'}
+                    {lang === 'ar' ? 'ملاحظة قصيرة للطالبات (اختياري)' : 'Short Reminder (Optional)'}
                   </label>
                   <input
                     id="meetNoteInput"
@@ -850,7 +850,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group full">
                   <label htmlFor="meetUrlInput">
-                    {lang === 'hi' ? 'Google Meet लिंक *' : 'Google Meet Link *'}
+                    {lang === 'ar' ? 'رابط Google Meet *' : 'Google Meet Link *'}
                   </label>
                   <input
                     id="meetUrlInput"
@@ -869,27 +869,27 @@ export function TeacherDashboard({
                     <div className="gcal-title-row">
                       <Sparkles size={17} style={{ color: 'var(--emerald)' }} />
                       <strong>
-                        {lang === 'hi'
-                          ? 'ऑटो Google Meet जनरेटर (Google Calendar API — फ्री)'
+                        {lang === 'ar'
+                          ? 'إنشاء رابط Google Meet تلقائياً (مجاني عبر Calendar API)'
                           : 'Auto-Generate Google Meet (Free via Google Calendar API)'}
                       </strong>
                       <span className={`gcal-status-pill ${gClientId ? 'ready' : 'setup'}`}>
                         {gClientId
                           ? hasActiveGoogleToken()
-                            ? lang === 'hi'
-                              ? 'कनेक्टेड'
+                            ? lang === 'ar'
+                              ? 'متصل'
                               : 'Connected'
-                            : lang === 'hi'
-                              ? 'तैयार (Ready)'
+                            : lang === 'ar'
+                              ? 'جاهز'
                               : 'Ready'
-                          : lang === 'hi'
-                            ? '1-बार सेटअप बाकी'
+                          : lang === 'ar'
+                            ? 'إعداد لمرة واحدة'
                             : '1-Time Setup Needed'}
                       </span>
                     </div>
                     <p className="gcal-desc">
-                      {lang === 'hi'
-                        ? 'यह सिर्फ नया असली Google Meet लिंक बनाकर ऊपर बॉक्स में भरता है — पेज रीडायरेक्ट या पब्लिश तभी होगा जब आप "Publish Today\'s Class" दबाएँगी।'
+                      {lang === 'ar'
+                        ? 'ينشئ رابط Meet حقيقياً ويضعه في الحقل أعلاه دون مغادرة الصفحة حتى تضغطي نشر الحصة.'
                         : 'Only generates a real Meet link and fills the Google Meet Link box above — it will stay on this page until you click "Publish Today\'s Class".'}
                     </p>
                   </div>
@@ -900,7 +900,7 @@ export function TeacherDashboard({
                     onClick={() => setShowGSetup((prev) => !prev)}
                   >
                     <Settings size={14} />{' '}
-                    {lang === 'hi' ? 'Google सेटअप' : 'Google Setup'}
+                    {lang === 'ar' ? 'إعداد Google' : 'Google Setup'}
                   </button>
                 </div>
 
@@ -916,15 +916,15 @@ export function TeacherDashboard({
                       <>
                         <Loader2 size={16} className="spin-icon" />
                         <span>
-                          {lang === 'hi' ? 'Google Meet बन रहा है...' : 'Creating Google Meet...'}
+                          {lang === 'ar' ? 'جارٍ إنشاء Google Meet...' : 'Creating Google Meet...'}
                         </span>
                       </>
                     ) : (
                       <>
                         <Sparkles size={16} />
                         <span>
-                          {lang === 'hi'
-                            ? 'ऑटो Google Meet लिंक बनाएँ'
+                          {lang === 'ar'
+                            ? 'إنشاء رابط Meet تلقائياً'
                             : 'Auto-Generate Meet Link'}
                         </span>
                       </>
@@ -938,7 +938,7 @@ export function TeacherDashboard({
                     rel="noopener noreferrer"
                   >
                     <Video size={14} />{' '}
-                    {lang === 'hi' ? 'मैनुअल meet.google.com/new' : 'Manual Fallback'}
+                    {lang === 'ar' ? 'إنشاء يدوي' : 'Manual Fallback'}
                   </a>
                 </div>
 
@@ -964,8 +964,8 @@ export function TeacherDashboard({
                 {showGSetup && (
                   <div className="gcal-setup-box">
                     <strong>
-                      {lang === 'hi'
-                        ? '1-बार का फ्री Google Cloud सेटअप (सिर्फ 2 मिनट, कोई कार्ड नहीं):'
+                      {lang === 'ar'
+                        ? 'إعداد Google Cloud المجاني لمرة واحدة (دقيقتان بدون بطاقة):'
                         : '1-Time Free Google Cloud Setup (2 min, no card required):'}
                     </strong>
                     <ol className="gcal-setup-steps">
@@ -1017,7 +1017,7 @@ export function TeacherDashboard({
                           className="btn btn-primary btn-sm"
                           onClick={handleSaveGoogleClientId}
                         >
-                          {lang === 'hi' ? 'Client ID सेव करें' : 'Save Client ID'}
+                          {lang === 'ar' ? 'حفظ Client ID' : 'Save Client ID'}
                         </button>
                       </div>
                     )}
@@ -1028,11 +1028,11 @@ export function TeacherDashboard({
               <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" type="submit">
                   {editingClass
-                    ? lang === 'hi'
-                      ? 'अपडेट सेव करें'
+                    ? lang === 'ar'
+                      ? 'حفظ التعديلات'
                       : 'Save Class Changes'
-                    : lang === 'hi'
-                      ? 'क्लास लिंक पब्लिश करें'
+                    : lang === 'ar'
+                      ? 'نشر الحصة الآن'
                       : "Publish Today's Class"}
                 </button>
                 {editingClass && (
@@ -1041,7 +1041,7 @@ export function TeacherDashboard({
                     type="button"
                     onClick={() => onSetEditingClassId && onSetEditingClassId(null)}
                   >
-                    {lang === 'hi' ? 'कैंसल एडिट (नई बनाएँ)' : 'Cancel Edit'}
+                    {lang === 'ar' ? 'إلغاء التعديل' : 'Cancel Edit'}
                   </button>
                 )}
                 <button
@@ -1049,7 +1049,7 @@ export function TeacherDashboard({
                   type="button"
                   onClick={() => onNavigate('classes', targetTeacher.id)}
                 >
-                  {lang === 'hi' ? 'स्टूडेंट व्यू देखें' : 'Preview on Classes Page'}
+                  {lang === 'ar' ? 'معاينة صفحة الحصص' : 'Preview on Classes Page'}
                 </button>
               </div>
             </form>
@@ -1057,13 +1057,13 @@ export function TeacherDashboard({
 
           <div className="panel-card">
             <h3 className="panel-title">
-              {lang === 'hi'
-                ? `आपकी शेड्यूल मीटिंग्स (${myClasses.length})`
+              {lang === 'ar'
+                ? `الحصص المجدولة (${myClasses.length})`
                 : `Your Scheduled Classes (${myClasses.length})`}
             </h3>
             <p className="panel-sub">
-              {lang === 'hi'
-                ? 'नई मीटिंग जोड़ने पर पुरानी मीटिंग्स डिलीट नहीं होतीं — सभी यहाँ और Classes पेज पर दिखती हैं।'
+              {lang === 'ar'
+                ? 'إضافة حصة جديدة لا تحذف الحصص السابقة — تظهر جميعها هنا وفي صفحة الحصص.'
                 : 'Scheduling a new meeting adds it alongside your existing ones without overwriting them.'}
             </p>
             <div style={{ marginTop: 12 }}>
@@ -1104,8 +1104,8 @@ export function TeacherDashboard({
                 ))
               ) : (
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                  {lang === 'hi'
-                    ? 'अभी कोई मीटिंग शेड्यूल नहीं है। ऊपर से नई क्लास जोड़ें!'
+                  {lang === 'ar'
+                    ? 'لا توجد حصص مجدولة بعد. أضيفي حصة من الأعلى!'
                     : 'No classes scheduled yet. Use the form above to add one!'}
                 </p>
               )}
@@ -1114,11 +1114,11 @@ export function TeacherDashboard({
 
           <div className="panel-card">
             <h3 className="panel-title">
-              {lang === 'hi' ? 'महत्वपूर्ण सूचना बैनर' : 'Academy Notice Banner'}
+              {lang === 'ar' ? 'شريط التنبيهات العام' : 'Academy Notice Banner'}
             </h3>
             <p className="panel-sub">
-              {lang === 'hi'
-                ? 'अगले 15-दिन के टेस्ट की तारीख या छुट्टी की सूचना यहाँ से अपडेट करें।'
+              {lang === 'ar'
+                ? 'تحديث موعد الاختبار القادم أو تنبيهات الإجازات في أعلى الموقع.'
                 : 'Share next test dates or holiday notices cleanly at the top.'}
             </p>
             <form onSubmit={handleNoticeSubmit}>
@@ -1144,7 +1144,7 @@ export function TeacherDashboard({
               </div>
               <div style={{ marginTop: 14 }}>
                 <button className="btn btn-gold" type="submit">
-                  {lang === 'hi' ? 'सूचना सेव करें' : 'Update Notice'}
+                  {lang === 'ar' ? 'تحديث التنبيه' : 'Update Notice'}
                 </button>
               </div>
             </form>
@@ -1157,16 +1157,16 @@ export function TeacherDashboard({
           <div className="panel-card">
             <h3 className="panel-title">
               {editingResult
-                ? lang === 'hi'
-                  ? 'टेस्ट रिज़ल्ट एडिट करें'
+                ? lang === 'ar'
+                  ? 'تعديل نتيجة الاختبار'
                   : 'Edit Test Result'
-                : lang === 'hi'
-                  ? 'नया 15-दिन टेस्ट रिज़ल्ट डालें'
+                : lang === 'ar'
+                  ? 'إضافة نتيجة اختبار 15 يوماً'
                   : 'Post New 15-Day Test Result'}
             </h3>
             <p className="panel-sub">
-              {lang === 'hi'
-                ? 'नया रिज़ल्ट अपने-आप सबसे ऊपर दिखेगा और पुराने रिज़ल्ट नीचे चले जाएँगे।'
+              {lang === 'ar'
+                ? 'تظهر النتيجة الأحدث تلقائياً في الأعلى وتبقى السابقة بالأسفل.'
                 : 'Newest tests automatically appear at the top; previous tests shift below.'}
             </p>
 
@@ -1580,7 +1580,7 @@ export function TeacherDashboard({
                             className="btn btn-primary btn-sm"
                             onClick={() => handleRenameStudent(idx)}
                           >
-                            <Check size={14} /> {lang === 'hi' ? 'सेव' : 'Save'}
+                            <Check size={14} /> {lang === 'ar' ? 'حفظ' : 'Save'}
                           </button>
                           <button
                             type="button"
@@ -1600,14 +1600,14 @@ export function TeacherDashboard({
                               setEditingStudentDraft(st);
                             }}
                           >
-                            <PencilLine size={14} /> {lang === 'hi' ? 'नाम बदलें' : 'Edit'}
+                            <PencilLine size={14} /> {lang === 'ar' ? 'تعديل' : 'Edit'}
                           </button>
                           <button
                             type="button"
                             className="btn btn-danger btn-sm"
                             onClick={() => handleRemoveStudent(idx)}
                           >
-                            <Trash2 size={14} /> {lang === 'hi' ? 'हटाएँ' : 'Remove'}
+                            <Trash2 size={14} /> {lang === 'ar' ? 'إزالة' : 'Remove'}
                           </button>
                         </>
                       )}
@@ -1649,11 +1649,11 @@ export function TeacherDashboard({
           <div className="panel-card">
             <h3 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <UserPlus size={19} style={{ color: 'var(--emerald)' }} />
-              <span>{lang === 'hi' ? 'नई टीचर जोड़ें' : 'Add New Teacher'}</span>
+              <span>{lang === 'ar' ? 'إضافة معلمة جديدة' : 'Add New Teacher'}</span>
             </h3>
             <p className="panel-sub">
-              {lang === 'hi'
-                ? 'सिर्फ हेड टीचर ही नई टीचर्स जोड़ या हटा सकती हैं। जुड़ते ही वे अपने PIN से लॉगिन कर सकती हैं।'
+              {lang === 'ar'
+                ? 'يمكن للمعلمة الرئيسية فقط إضافة أو إزالة المعلمات. تدخل كل معلمة برمز PIN الخاص بها.'
                 : 'Only the Head Teacher can add or remove staff. New teachers can immediately log in with their PIN.'}
             </p>
 
@@ -1661,7 +1661,7 @@ export function TeacherDashboard({
               <div className="form-grid">
                 <div className="form-group">
                   <label htmlFor="newTeacherNameInput">
-                    {lang === 'hi' ? 'टीचर का पूरा नाम *' : 'Teacher Full Name *'}
+                    {lang === 'ar' ? 'الاسم الكامل للمعلمة *' : 'Teacher Full Name *'}
                   </label>
                   <input
                     id="newTeacherNameInput"
@@ -1674,7 +1674,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="newTeacherPinInput">
-                    {lang === 'hi' ? 'लॉगिन PIN (4+ अंक) *' : 'Login PIN (4+ digits) *'}
+                    {lang === 'ar' ? 'رمز الدخول PIN (4+ أرقام) *' : 'Login PIN (4+ digits) *'}
                   </label>
                   <input
                     id="newTeacherPinInput"
@@ -1689,7 +1689,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="newTeacherBatchInput">
-                    {lang === 'hi' ? 'बैच नाम' : 'Batch Label'}
+                    {lang === 'ar' ? 'اسم الحلقة' : 'Batch Label'}
                   </label>
                   <input
                     id="newTeacherBatchInput"
@@ -1701,7 +1701,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="newTeacherSpecialtyInput">
-                    {lang === 'hi' ? 'विषय / विशेषज्ञता' : 'Specialty'}
+                    {lang === 'ar' ? 'التخصص' : 'Specialty'}
                   </label>
                   <input
                     id="newTeacherSpecialtyInput"
@@ -1713,7 +1713,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="newTeacherStartInput">
-                    {lang === 'hi' ? 'शुरू समय' : 'Default Start Time'}
+                    {lang === 'ar' ? 'وقت البدء الافتراضي' : 'Default Start Time'}
                   </label>
                   <input
                     id="newTeacherStartInput"
@@ -1724,7 +1724,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="newTeacherEndInput">
-                    {lang === 'hi' ? 'खत्म समय' : 'Default End Time'}
+                    {lang === 'ar' ? 'وقت الانتهاء الافتراضي' : 'Default End Time'}
                   </label>
                   <input
                     id="newTeacherEndInput"
@@ -1735,7 +1735,7 @@ export function TeacherDashboard({
                 </div>
                 <div className="form-group">
                   <label htmlFor="newTeacherDaysInput">
-                    {lang === 'hi' ? 'क्लास के दिन' : 'Class Days'}
+                    {lang === 'ar' ? 'أيام الحصص' : 'Class Days'}
                   </label>
                   <input
                     id="newTeacherDaysInput"
@@ -1745,7 +1745,7 @@ export function TeacherDashboard({
                   />
                 </div>
                 <div className="form-group">
-                  <label>{lang === 'hi' ? 'अवतार रंग' : 'Avatar Color'}</label>
+                  <label>{lang === 'ar' ? 'لون الشارة' : 'Avatar Color'}</label>
                   <div className="swatch-row">
                     {TEACHER_COLORS.map((hex) => (
                       <button
@@ -1763,7 +1763,7 @@ export function TeacherDashboard({
 
               <div style={{ marginTop: 18 }}>
                 <button className="btn btn-primary" type="submit">
-                  <UserPlus size={15} /> {lang === 'hi' ? 'टीचर जोड़ें' : 'Add Teacher'}
+                  <UserPlus size={15} /> {lang === 'ar' ? 'إضافة معلمة' : 'Add Teacher'}
                 </button>
               </div>
             </form>
@@ -1771,13 +1771,13 @@ export function TeacherDashboard({
 
           <div className="panel-card">
             <h3 className="panel-title">
-              {lang === 'hi'
-                ? `सभी टीचर्स (${db.teachers.length})`
+              {lang === 'ar'
+                ? `جميع المعلمات (${db.teachers.length})`
                 : `Academy Teachers (${db.teachers.length})`}
             </h3>
             <p className="panel-sub">
-              {lang === 'hi'
-                ? 'यहाँ से किसी भी टीचर का PIN बदलें या टीचर को हटाएँ। हेड टीचर का अकाउंट सुरक्षित रहता है।'
+              {lang === 'ar'
+                ? 'تغيير رمز PIN أو إزالة أي معلمة. حساب المعلمة الرئيسية محمي.'
                 : 'Reset any teacher PIN or remove a teacher. The Head Teacher account is protected.'}
             </p>
 
@@ -1816,7 +1816,7 @@ export function TeacherDashboard({
                         type="text"
                         inputMode="numeric"
                         maxLength={10}
-                        placeholder={lang === 'hi' ? 'नया PIN' : 'New PIN'}
+                        placeholder={lang === 'ar' ? 'PIN جديد' : 'New PIN'}
                         className="pin-inline-input"
                         value={pinDrafts[tc.id] || ''}
                         onChange={(e) =>
@@ -1828,7 +1828,7 @@ export function TeacherDashboard({
                         className="btn btn-outline btn-sm"
                         onClick={() => handleUpdateTeacherPin(tc)}
                       >
-                        {lang === 'hi' ? 'PIN बदलें' : 'Update PIN'}
+                        {lang === 'ar' ? 'تحديث PIN' : 'Update PIN'}
                       </button>
                       <button
                         type="button"
@@ -1841,7 +1841,7 @@ export function TeacherDashboard({
                         }
                         onClick={() => handleRemoveTeacher(tc)}
                       >
-                        <Trash2 size={14} /> {lang === 'hi' ? 'हटाएँ' : 'Remove'}
+                        <Trash2 size={14} /> {lang === 'ar' ? 'إزالة' : 'Remove'}
                       </button>
                     </div>
                   </div>
