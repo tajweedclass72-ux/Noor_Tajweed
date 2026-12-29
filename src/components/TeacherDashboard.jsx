@@ -13,7 +13,9 @@ import {
   CheckCircle2,
   UserPlus,
   KeyRound,
-  ShieldCheck
+  ShieldCheck,
+  Check,
+  X
 } from 'lucide-react';
 import {
   formatDateDisplay,
@@ -132,6 +134,8 @@ export function TeacherDashboard({
 
   // ---- Students Tab State ----
   const [newStudentName, setNewStudentName] = useState('');
+  const [editingStudentIdx, setEditingStudentIdx] = useState(null);
+  const [editingStudentDraft, setEditingStudentDraft] = useState('');
 
   // ---- Manage Teachers Tab State (Head Teacher Only) ----
   const [newTeacherName, setNewTeacherName] = useState('');
@@ -600,7 +604,43 @@ export function TeacherDashboard({
           : tc
       )
     }));
+    if (editingStudentIdx === idx) setEditingStudentIdx(null);
     onToast(`${removed} removed`);
+  };
+
+  const handleRenameStudent = (idx) => {
+    const oldName = targetTeacher.students[idx];
+    const clean = editingStudentDraft.trim();
+    if (!clean || clean === oldName) {
+      setEditingStudentIdx(null);
+      return;
+    }
+    onUpdateDB((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((tc) =>
+        tc.id === targetTeacher.id
+          ? {
+              ...tc,
+              students: tc.students.map((st, i) => (i === idx ? clean : st))
+            }
+          : tc
+      ),
+      results: (prev.results || []).map((r) =>
+        r.teacherId !== targetTeacher.id
+          ? r
+          : {
+              ...r,
+              entries: (r.entries || []).map((entry) =>
+                (entry.studentName || '').toLowerCase() === (oldName || '').toLowerCase()
+                  ? { ...entry, studentName: clean }
+                  : entry
+              )
+            }
+      )
+    }));
+    setEditingStudentIdx(null);
+    setEditingStudentDraft('');
+    onToast(lang === 'hi' ? `नाम अपडेट हुआ: ${clean}` : `Renamed to ${clean}`, 'success');
   };
 
   const handleExportJSON = () => {
@@ -1501,19 +1541,80 @@ export function TeacherDashboard({
             </form>
 
             <div className="student-chip-list">
-              {targetTeacher.students.map((st, idx) => (
-                <div key={`${st}-${idx}`} className="student-manage-row">
-                  <strong>
-                    {idx + 1}. {st}
-                  </strong>
-                  <button
-                    className="btn btn-danger btn-sm"
-                    onClick={() => handleRemoveStudent(idx)}
-                  >
-                    <Trash2 size={14} /> Remove
-                  </button>
-                </div>
-              ))}
+              {targetTeacher.students.map((st, idx) => {
+                const isEditingSt = editingStudentIdx === idx;
+                return (
+                  <div key={`${st}-${idx}`} className="student-manage-row" style={{ flexWrap: 'wrap' }}>
+                    {isEditingSt ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        value={editingStudentDraft}
+                        onChange={(e) => setEditingStudentDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleRenameStudent(idx);
+                          } else if (e.key === 'Escape') {
+                            setEditingStudentIdx(null);
+                          }
+                        }}
+                        style={{
+                          flex: '1 1 180px',
+                          padding: '7px 10px',
+                          border: '1px solid var(--emerald)',
+                          borderRadius: 7,
+                          background: 'var(--surface)'
+                        }}
+                      />
+                    ) : (
+                      <strong>
+                        {idx + 1}. {st}
+                      </strong>
+                    )}
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {isEditingSt ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => handleRenameStudent(idx)}
+                          >
+                            <Check size={14} /> {lang === 'hi' ? 'सेव' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => setEditingStudentIdx(null)}
+                          >
+                            <X size={14} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => {
+                              setEditingStudentIdx(idx);
+                              setEditingStudentDraft(st);
+                            }}
+                          >
+                            <PencilLine size={14} /> {lang === 'hi' ? 'नाम बदलें' : 'Edit'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleRemoveStudent(idx)}
+                          >
+                            <Trash2 size={14} /> {lang === 'hi' ? 'हटाएँ' : 'Remove'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

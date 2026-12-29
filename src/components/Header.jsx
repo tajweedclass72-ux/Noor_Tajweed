@@ -66,7 +66,8 @@ export function Header({
             ['classes', t('nav_classes')],
             ['results', t('nav_results')],
             ['notes', t('nav_notes')],
-            ['teachers', t('nav_teachers')]
+            ['teachers', t('nav_teachers')],
+            ['students', t('nav_students')]
           ].map(([key, label]) => (
             <button
               key={key}

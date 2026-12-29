@@ -1,4 +1,4 @@
-import { X, Video, BarChart3, BookOpen, Users, PencilLine, LogOut } from 'lucide-react';
+import { X, Video, BarChart3, BookOpen, Users, GraduationCap, PencilLine, LogOut } from 'lucide-react';
 
 export function NavDrawer({
   isOpen,
@@ -6,6 +6,7 @@ export function NavDrawer({
   view,
   onNavigate,
   teacherCount,
+  studentCount,
   currentTeacher,
   onOpenTeacherArea,
   onLogout,
@@ -91,6 +92,17 @@ export function NavDrawer({
             <span className="drawer-item-body">
               <strong>{lang === 'hi' ? `सभी टीचर्स (${teacherCount})` : `All Teachers (${teacherCount})`}</strong>
               <small>{t('nav_teachers_desc')}</small>
+            </span>
+          </button>
+
+          <button
+            className={`drawer-item ${view === 'students' ? 'active' : ''}`}
+            onClick={() => onNavigate('students')}
+          >
+            <span className="drawer-item-icon"><GraduationCap size={19} /></span>
+            <span className="drawer-item-body">
+              <strong>{lang === 'hi' ? `सभी स्टूडेंट्स (${studentCount})` : `All Students (${studentCount})`}</strong>
+              <small>{t('nav_students_desc')}</small>
             </span>
           </button>
         </nav>

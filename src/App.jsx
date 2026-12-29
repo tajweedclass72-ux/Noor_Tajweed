@@ -8,6 +8,7 @@ import { ClassesView } from './components/ClassesView.jsx';
 import { ResultsView } from './components/ResultsView.jsx';
 import { NotesView } from './components/NotesView.jsx';
 import { TeachersView } from './components/TeachersView.jsx';
+import { StudentsView } from './components/StudentsView.jsx';
 import { TeacherDashboard } from './components/TeacherDashboard.jsx';
 import { LoginModal, NoteReaderModal, NoticeModal } from './components/Modals.jsx';
 
@@ -218,6 +219,70 @@ export default function App() {
     }
   };
 
+  const handleAddStudentGlobal = (teacherId, studentName) => {
+    const clean = String(studentName || '').trim();
+    if (!clean) return;
+    updateDB((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((tc) =>
+        tc.id === teacherId ? { ...tc, students: [...(tc.students || []), clean] } : tc
+      )
+    }));
+    showToast(lang === 'hi' ? `${clean} जुड़ गईं!` : `${clean} added`, 'success');
+  };
+
+  const handleRenameStudentGlobal = (teacherId, studentIndex, oldName, newName) => {
+    const clean = String(newName || '').trim();
+    if (!clean || clean === oldName) return;
+    updateDB((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((tc) =>
+        tc.id === teacherId
+          ? {
+              ...tc,
+              students: (tc.students || []).map((st, idx) => (idx === studentIndex ? clean : st))
+            }
+          : tc
+      ),
+      // Keep past 15-day test results matched to the renamed student
+      results: (prev.results || []).map((r) =>
+        r.teacherId !== teacherId
+          ? r
+          : {
+              ...r,
+              entries: (r.entries || []).map((entry) =>
+                (entry.studentName || '').toLowerCase() === (oldName || '').toLowerCase()
+                  ? { ...entry, studentName: clean }
+                  : entry
+              )
+            }
+      )
+    }));
+    showToast(
+      lang === 'hi' ? `नाम अपडेट हुआ: ${clean}` : `Renamed to ${clean}`,
+      'success'
+    );
+  };
+
+  const handleRemoveStudentGlobal = (teacherId, studentIndex, studentName) => {
+    const tc = db.teachers.find((x) => x.id === teacherId);
+    const ok = window.confirm(
+      lang === 'hi'
+        ? `क्या ${studentName} को ${tc ? tc.name : 'बैच'} से हटाना है?`
+        : `Remove ${studentName} from ${tc ? tc.name : 'this batch'}?`
+    );
+    if (!ok) return;
+    updateDB((prev) => ({
+      ...prev,
+      teachers: prev.teachers.map((item) =>
+        item.id === teacherId
+          ? { ...item, students: (item.students || []).filter((_, idx) => idx !== studentIndex) }
+          : item
+      )
+    }));
+    showToast(lang === 'hi' ? `${studentName} को हटाया गया` : `${studentName} removed`);
+  };
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
@@ -250,6 +315,7 @@ export default function App() {
         view={view}
         onNavigate={navigateTo}
         teacherCount={db.teachers.length}
+        studentCount={db.teachers.reduce((sum, tc) => sum + (tc.students ? tc.students.length : 0), 0)}
         currentTeacher={currentTeacher}
         onOpenTeacherArea={() =>
           currentTeacher ? navigateTo('dashboard') : (setDrawerOpen(false), setShowLoginModal(true))
@@ -391,6 +457,27 @@ export default function App() {
           <TeachersView
             db={db}
             onJumpToTeacher={(targetView, tid) => navigateTo(targetView, tid)}
+            t={t}
+          />
+        )}
+
+        {view === 'students' && (
+          <StudentsView
+            db={db}
+            selectedTeacherId={selectedTeacherId}
+            onSelectTeacher={selectTeacherFilter}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onResetFilters={() => {
+              setSearchQuery('');
+              selectTeacherFilter('all');
+            }}
+            currentTeacher={currentTeacher}
+            onAddStudent={handleAddStudentGlobal}
+            onRenameStudent={handleRenameStudentGlobal}
+            onRemoveStudent={handleRemoveStudentGlobal}
+            onJumpToTeacher={(targetView, tid) => navigateTo(targetView, tid)}
+            lang={lang}
             t={t}
           />
         )}
