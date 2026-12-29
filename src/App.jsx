@@ -556,6 +556,19 @@ export default function App() {
                   ? '● Offline / Local'
                   : '● Syncing...'}
             </span>
+            <span
+              style={{
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                padding: '2px 10px',
+                borderRadius: 999,
+                background: '#E9F4F0',
+                color: '#0E5A47',
+                border: '1px solid #C5E0D7'
+              }}
+            >
+              Created by Siraj Spidy
+            </span>
           </div>
         </div>
       </footer>
