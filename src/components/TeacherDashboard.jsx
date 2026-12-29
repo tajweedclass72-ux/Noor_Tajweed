@@ -19,6 +19,7 @@ import {
   formatDateDisplay,
   getGradeInfo,
   getNowTimeLabel,
+  normalizeClasses,
   sanitizeUrl,
   sortNotesNewestFirst,
   sortResultsNewestFirst,
@@ -39,6 +40,8 @@ export function TeacherDashboard({
   onChangeTab,
   dashTargetTeacherId,
   onChangeTargetTeacher,
+  editingClassId,
+  onSetEditingClassId,
   editingResultId,
   onSetEditingResultId,
   editingNoteId,
@@ -71,17 +74,27 @@ export function TeacherDashboard({
       ? db.teachers.find((tc) => tc.id === dashTargetTeacherId) || currentTeacher
       : currentTeacher;
 
-  // ---- Meet Tab Form State ----
-  const currentCls = db.classes[targetTeacher.id] || {};
+  // ---- Meet Tab Form State (supports multiple scheduled meetings per teacher!) ----
+  const myClasses = normalizeClasses(db.classes)
+    .filter((c) => c.teacherId === targetTeacher.id)
+    .sort((a, b) => {
+      const da = a.date || '';
+      const dbStr = b.date || '';
+      if (da !== dbStr) return da.localeCompare(dbStr);
+      return (a.startTime || '').localeCompare(b.startTime || '');
+    });
+  const editingClass = editingClassId
+    ? myClasses.find((c) => c.id === editingClassId) || null
+    : null;
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [meetUrl, setMeetUrl] = useState(currentCls.meetUrl || '');
-  const [meetTopic, setMeetTopic] = useState(currentCls.topic || '');
+  const [meetUrl, setMeetUrl] = useState('');
+  const [meetTopic, setMeetTopic] = useState('');
   const [meetDate, setMeetDate] = useState(todayIso);
-  const [meetStart, setMeetStart] = useState(currentCls.startTime || '07:00');
-  const [meetEnd, setMeetEnd] = useState(currentCls.endTime || '07:45');
-  const [meetStatus, setMeetStatus] = useState(currentCls.statusOverride || 'upcoming');
+  const [meetStart, setMeetStart] = useState('07:00');
+  const [meetEnd, setMeetEnd] = useState('07:45');
+  const [meetStatus, setMeetStatus] = useState('upcoming');
   const [meetDays, setMeetDays] = useState(targetTeacher.days || 'Mon – Sat');
-  const [meetNote, setMeetNote] = useState(currentCls.note || '');
+  const [meetNote, setMeetNote] = useState('');
   const [noticeText, setNoticeText] = useState(db.announcement?.text || '');
   const [nextTestDate, setNextTestDate] = useState(db.announcement?.nextTestDate || '');
 
@@ -89,7 +102,6 @@ export function TeacherDashboard({
   const [gClientId, setGClientId] = useState(() => getGoogleClientId());
   const [gClientDraft, setGClientDraft] = useState(() => getGoogleClientId());
   const [showGSetup, setShowGSetup] = useState(() => !getGoogleClientId());
-  const [autoPublishMeet, setAutoPublishMeet] = useState(true);
   const [isGeneratingMeet, setIsGeneratingMeet] = useState(false);
   const [gMeetFeedback, setGMeetFeedback] = useState(null); // { type, message, eventUrl }
 
@@ -171,8 +183,11 @@ export function TeacherDashboard({
     };
 
     const classObj = {
+      id: uid('c'),
+      teacherId: newId,
       topic: 'Welcome class — Schedule coming soon',
       meetUrl: 'https://meet.google.com/new',
+      date: todayIso,
       startTime: newTeacherStart || '09:00',
       endTime: newTeacherEnd || '09:45',
       statusOverride: 'upcoming',
@@ -183,7 +198,7 @@ export function TeacherDashboard({
     onUpdateDB((prev) => ({
       ...prev,
       teachers: [...prev.teachers, teacherObj],
-      classes: { ...prev.classes, [newId]: classObj }
+      classes: [...normalizeClasses(prev.classes), classObj]
     }));
 
     setNewTeacherName('');
@@ -239,34 +254,49 @@ export function TeacherDashboard({
     );
     if (!ok) return;
 
-    onUpdateDB((prev) => {
-      const nextClasses = { ...prev.classes };
-      delete nextClasses[tc.id];
-      return {
-        ...prev,
-        teachers: prev.teachers.filter((item) => item.id !== tc.id),
-        classes: nextClasses,
-        results: prev.results.filter((r) => r.teacherId !== tc.id),
-        notes: prev.notes.filter((n) => n.teacherId !== tc.id)
-      };
-    });
+    onUpdateDB((prev) => ({
+      ...prev,
+      teachers: prev.teachers.filter((item) => item.id !== tc.id),
+      classes: normalizeClasses(prev.classes).filter(
+        (c) => c.teacherId !== tc.id
+      ),
+      results: prev.results.filter((r) => r.teacherId !== tc.id),
+      notes: prev.notes.filter((n) => n.teacherId !== tc.id)
+    }));
 
     if (onTeacherRemoved) onTeacherRemoved(tc.id);
     onToast(lang === 'hi' ? `${tc.name} को हटा दिया गया` : `${tc.name} removed`);
   };
 
   useEffect(() => {
-    const cls = db.classes[targetTeacher.id] || {};
-    setMeetUrl(cls.meetUrl || '');
-    setMeetTopic(cls.topic || '');
-    setMeetStart(cls.startTime || '07:00');
-    setMeetEnd(cls.endTime || '07:45');
-    setMeetStatus(cls.statusOverride || 'upcoming');
-    setMeetDays(targetTeacher.days || 'Mon – Sat');
-    setMeetNote(cls.note || '');
+    if (editingClass) {
+      setMeetUrl(editingClass.meetUrl || '');
+      setMeetTopic(editingClass.topic || '');
+      setMeetDate(editingClass.date || todayIso);
+      setMeetStart(editingClass.startTime || '07:00');
+      setMeetEnd(editingClass.endTime || '07:45');
+      setMeetStatus(editingClass.statusOverride || 'upcoming');
+      setMeetDays(targetTeacher.days || 'Mon – Sat');
+      setMeetNote(editingClass.note || '');
+    } else {
+      setMeetUrl('');
+      setMeetTopic('');
+      setMeetDate(todayIso);
+      setMeetStart('07:00');
+      setMeetEnd('07:45');
+      setMeetStatus('upcoming');
+      setMeetDays(targetTeacher.days || 'Mon – Sat');
+      setMeetNote('');
+    }
+    setGMeetFeedback(null);
+    // Reset cleanly when switching teacher or selecting a meeting to edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetTeacher.id, editingClassId]);
+
+  useEffect(() => {
     setNoticeText(db.announcement?.text || '');
     setNextTestDate(db.announcement?.nextTestDate || '');
-  }, [targetTeacher.id, db.classes, db.announcement, targetTeacher.days]);
+  }, [db.announcement]);
 
   useEffect(() => {
     if (editingResult) {
@@ -360,53 +390,20 @@ export function TeacherDashboard({
 
       setMeetUrl(result.meetUrl);
 
-      if (autoPublishMeet) {
-        onUpdateDB((prev) => ({
-          ...prev,
-          teachers: prev.teachers.map((tc) =>
-            tc.id === targetTeacher.id ? { ...tc, days: meetDays.trim() || tc.days } : tc
-          ),
-          classes: {
-            ...prev.classes,
-            [targetTeacher.id]: {
-              topic: meetTopic.trim() || 'Urdu Tajweed Class',
-              meetUrl: result.meetUrl,
-              date: meetDate || todayIso,
-              startTime: meetStart,
-              endTime: meetEnd,
-              statusOverride: meetStatus,
-              note: meetNote.trim(),
-              updatedAt: getNowTimeLabel(),
-              calendarEventUrl: result.eventUrl || ''
-            }
-          }
-        }));
-      }
-
       setGMeetFeedback({
         type: 'success',
-        message: autoPublishMeet
-          ? lang === 'hi'
-            ? `Google Meet बन गया और स्टूडेंट्स के लिए लाइव पब्लिश हो गया: ${result.meetUrl}`
-            : `Meet created & published live to students: ${result.meetUrl}`
-          : lang === 'hi'
-            ? `Google Meet लिंक बन गया: ${result.meetUrl}`
-            : `Meet link generated: ${result.meetUrl}`,
+        message:
+          lang === 'hi'
+            ? `Google Meet लिंक ऊपर बॉक्स में भर गया है! अब नीचे "Publish Today's Class" दबाकर क्लासेस पेज पर पब्लिश करें।`
+            : `Google Meet link generated and filled above! Now click "Publish Today's Class" below to publish.`,
         eventUrl: result.eventUrl
       });
       onToast(
-        autoPublishMeet
-          ? lang === 'hi'
-            ? 'Meet लिंक बना और लाइव हो गया!'
-            : 'Meet generated & published!'
-          : lang === 'hi'
-            ? 'Meet लिंक तैयार है!'
-            : 'Meet link generated!',
+        lang === 'hi'
+          ? 'Meet लिंक बन गया — अब Publish दबाएँ!'
+          : 'Meet link generated — click Publish!',
         'success'
       );
-      if (autoPublishMeet) {
-        onNavigate('classes', targetTeacher.id);
-      }
     } catch (err) {
       setGMeetFeedback({
         type: 'error',
@@ -437,46 +434,61 @@ export function TeacherDashboard({
       onToast('Please enter a valid Google Meet link.', 'error');
       return;
     }
-    onUpdateDB((prev) => ({
-      ...prev,
-      teachers: prev.teachers.map((tc) =>
-        tc.id === targetTeacher.id ? { ...tc, days: meetDays.trim() || tc.days } : tc
-      ),
-      classes: {
-        ...prev.classes,
-        [targetTeacher.id]: {
-          topic: meetTopic.trim(),
-          meetUrl: safeUrl,
-          date: meetDate || todayIso,
-          startTime: meetStart,
-          endTime: meetEnd,
-          statusOverride: meetStatus,
-          note: meetNote.trim(),
-          updatedAt: getNowTimeLabel()
-        }
-      }
-    }));
-    onToast(lang === 'hi' ? 'क्लास लिंक लाइव हो गया!' : "Today's class published!", 'success');
+
+    const payload = {
+      id: editingClass ? editingClass.id : uid('c'),
+      teacherId: targetTeacher.id,
+      topic: meetTopic.trim(),
+      meetUrl: safeUrl,
+      date: meetDate || todayIso,
+      startTime: meetStart,
+      endTime: meetEnd,
+      statusOverride: meetStatus,
+      note: meetNote.trim(),
+      updatedAt: getNowTimeLabel()
+    };
+
+    onUpdateDB((prev) => {
+      const list = normalizeClasses(prev.classes);
+      const nextClasses = editingClass
+        ? list.map((c) => (c.id === editingClass.id ? payload : c))
+        : [...list, payload];
+      return {
+        ...prev,
+        teachers: prev.teachers.map((tc) =>
+          tc.id === targetTeacher.id ? { ...tc, days: meetDays.trim() || tc.days } : tc
+        ),
+        classes: nextClasses
+      };
+    });
+
+    if (onSetEditingClassId) onSetEditingClassId(null);
+    onToast(
+      editingClass
+        ? lang === 'hi'
+          ? 'क्लास अपडेट हो गई!'
+          : 'Class updated!'
+        : lang === 'hi'
+          ? 'नई क्लास जोड़कर लाइव कर दी गई!'
+          : 'New class scheduled & added!',
+      'success'
+    );
     onNavigate('classes', targetTeacher.id);
   };
 
-  const handleDeleteCurrentClass = () => {
-    if (!db.classes[targetTeacher.id]) return;
+  const handleDeleteMeeting = (cls) => {
     const ok = window.confirm(
       lang === 'hi'
-        ? `क्या ${targetTeacher.name} की लाइव/शेड्यूल की गई क्लास को हटाना है?`
-        : `Delete the live/scheduled class for ${targetTeacher.name}?`
+        ? `क्या "${cls.topic}" (${cls.startTime}–${cls.endTime}) क्लास को हटाना है?`
+        : `Delete "${cls.topic}" (${cls.startTime}–${cls.endTime})?`
     );
     if (!ok) return;
-    onUpdateDB((prev) => {
-      const nextClasses = { ...prev.classes };
-      delete nextClasses[targetTeacher.id];
-      return { ...prev, classes: nextClasses };
-    });
-    setMeetUrl('');
-    setMeetTopic('');
-    setMeetNote('');
-    onToast(lang === 'hi' ? 'लाइव क्लास हटा दी गई' : 'Live class deleted');
+    onUpdateDB((prev) => ({
+      ...prev,
+      classes: normalizeClasses(prev.classes).filter((c) => c.id !== cls.id)
+    }));
+    if (editingClassId === cls.id && onSetEditingClassId) onSetEditingClassId(null);
+    onToast(lang === 'hi' ? 'क्लास हटा दी गई' : 'Class deleted');
   };
 
   const handleNoticeSubmit = (e) => {
@@ -715,199 +727,12 @@ export function TeacherDashboard({
             </h3>
             <p className="panel-sub">
               {lang === 'hi'
-                ? 'पब्लिश करते ही यह लिंक आपके स्टूडेंट्स को होम पेज पर दिखने लगेगा।'
-                : 'Once published, your students can immediately click and join from the home page.'}
+                ? 'टॉपिक, तारीख व समय भरें → Google Meet Link पेस्ट करें या नीचे Auto-Generate दबाएँ → फिर Publish Today\'s Class दबाकर Classes पेज पर लाइव करें।'
+                : 'Fill topic, date & time → paste a Meet link or click Auto-Generate below → click Publish Today\'s Class to open it live on the Classes page.'}
             </p>
-
-            <div className="gcal-auto-card">
-              <div className="gcal-auto-head">
-                <div>
-                  <div className="gcal-title-row">
-                    <Sparkles size={17} style={{ color: 'var(--emerald)' }} />
-                    <strong>
-                      {lang === 'hi'
-                        ? 'ऑटो Google Meet जनरेटर (Google Calendar API — फ्री)'
-                        : 'Auto-Generate Google Meet (Free via Google Calendar API)'}
-                    </strong>
-                    <span className={`gcal-status-pill ${gClientId ? 'ready' : 'setup'}`}>
-                      {gClientId
-                        ? hasActiveGoogleToken()
-                          ? lang === 'hi'
-                            ? 'कनेक्टेड'
-                            : 'Connected'
-                          : lang === 'hi'
-                            ? 'तैयार (Ready)'
-                            : 'Ready'
-                        : lang === 'hi'
-                          ? '1-बार सेटअप बाकी'
-                          : '1-Time Setup Needed'}
-                    </span>
-                  </div>
-                  <p className="gcal-desc">
-                    {lang === 'hi'
-                      ? 'नीचे तारीख, टाइम और टॉपिक भरकर बटन दबाएँ — Google Calendar से नया असली Meet लिंक अपने-आप बनकर यहाँ भर जाएगा।'
-                      : 'Set your date, time, and lesson topic below, then click once — a real Google Meet room is created automatically in your Google Calendar.'}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setShowGSetup((prev) => !prev)}
-                >
-                  <Settings size={14} />{' '}
-                  {lang === 'hi' ? 'Google सेटअप' : 'Google Setup'}
-                </button>
-              </div>
-
-              <div className="gcal-actions-row">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={isGeneratingMeet}
-                  onClick={handleAutoGenerateMeet}
-                >
-                  {isGeneratingMeet ? (
-                    <>
-                      <Loader2 size={16} className="spin-icon" />
-                      <span>
-                        {lang === 'hi' ? 'Google Meet बन रहा है...' : 'Creating Google Meet...'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={16} />
-                      <span>
-                        {lang === 'hi'
-                          ? 'ऑटो Google Meet लिंक बनाएँ'
-                          : 'Auto-Generate Meet Link'}
-                      </span>
-                    </>
-                  )}
-                </button>
-
-                <a
-                  className="btn btn-outline btn-sm"
-                  href="https://meet.google.com/new"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Video size={14} />{' '}
-                  {lang === 'hi' ? 'मैनुअल meet.google.com/new' : 'Manual Fallback'}
-                </a>
-              </div>
-
-              <label className="gcal-inline-check">
-                <input
-                  type="checkbox"
-                  checked={autoPublishMeet}
-                  onChange={(e) => setAutoPublishMeet(e.target.checked)}
-                />
-                <span>
-                  {lang === 'hi'
-                    ? 'लिंक बनते ही स्टूडेंट्स के होम पेज पर तुरंत पब्लिश कर दें'
-                    : 'Auto-publish to students on the home page right after generating'}
-                </span>
-              </label>
-
-              {gMeetFeedback && (
-                <div className={`gcal-feedback ${gMeetFeedback.type}`}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    {gMeetFeedback.type === 'success' && <CheckCircle2 size={15} />}
-                    {gMeetFeedback.message}
-                  </span>
-                  {gMeetFeedback.eventUrl && (
-                    <a
-                      href={gMeetFeedback.eventUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-outline btn-sm"
-                    >
-                      <ExternalLink size={13} /> Calendar Event
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {showGSetup && (
-                <div className="gcal-setup-box">
-                  <strong>
-                    {lang === 'hi'
-                      ? '1-बार का फ्री Google Cloud सेटअप (सिर्फ 2 मिनट, कोई कार्ड नहीं):'
-                      : '1-Time Free Google Cloud Setup (2 min, no card required):'}
-                  </strong>
-                  <ol className="gcal-setup-steps">
-                    <li>
-                      Open{' '}
-                      <a
-                        href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: 'var(--emerald)', fontWeight: 700, textDecoration: 'underline' }}
-                      >
-                        Google Cloud Console
-                      </a>{' '}
-                      → create a project → click <strong>Enable</strong> on <strong>Google Calendar API</strong>.
-                    </li>
-                    <li>
-                      Go to <strong>OAuth consent screen</strong> → pick <strong>External</strong> → add teachers&apos; Gmail addresses under <strong>Test users</strong> (free, up to 100 teachers!).
-                    </li>
-                    <li>
-                      Go to <strong>Credentials → Create Credentials → OAuth client ID → Web application</strong>.
-                    </li>
-                    <li>
-                      Add this exact origin under <strong>Authorized JavaScript origins</strong>, then paste the Client ID below:
-                    </li>
-                  </ol>
-
-                  <div className="gcal-origin-row">
-                    <span>Current Origin:</span>
-                    <code>{window.location.origin}</code>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={handleCopyOrigin}>
-                      <Copy size={13} /> Copy
-                    </button>
-                  </div>
-
-                  {isEnvClientIdSet() ? (
-                    <p style={{ margin: '6px 0 0', color: 'var(--emerald-dark)', fontWeight: 600 }}>
-                      Loaded from <code>.env</code> (<code>VITE_GOOGLE_CLIENT_ID</code>).
-                    </p>
-                  ) : (
-                    <div className="gcal-client-row">
-                      <input
-                        type="text"
-                        placeholder="1234567890-xxxxx.apps.googleusercontent.com"
-                        value={gClientDraft}
-                        onChange={(e) => setGClientDraft(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={handleSaveGoogleClientId}
-                      >
-                        {lang === 'hi' ? 'Client ID सेव करें' : 'Save Client ID'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
 
             <form onSubmit={handleMeetSubmit}>
               <div className="form-grid">
-                <div className="form-group full">
-                  <label htmlFor="meetUrlInput">
-                    {lang === 'hi' ? 'Google Meet लिंक *' : 'Google Meet Link *'}
-                  </label>
-                  <input
-                    id="meetUrlInput"
-                    type="url"
-                    required
-                    placeholder="https://meet.google.com/abc-defg-hij"
-                    value={meetUrl}
-                    onChange={(e) => setMeetUrl(e.target.value)}
-                  />
-                </div>
                 <div className="form-group full">
                   <label htmlFor="meetTopicInput">
                     {lang === 'hi' ? 'आज का टॉपिक / सबक *' : "Today's Lesson Topic *"}
@@ -959,7 +784,7 @@ export function TeacherDashboard({
                     onChange={(e) => setMeetEnd(e.target.value)}
                   />
                 </div>
-                <div className="form-group full">
+                <div className="form-group">
                   <label htmlFor="meetStatusInput">{lang === 'hi' ? 'क्लास स्टेटस' : 'Class Status'}</label>
                   <select
                     id="meetStatusInput"
@@ -972,7 +797,7 @@ export function TeacherDashboard({
                     <option value="auto">Auto (Based on clock time)</option>
                   </select>
                 </div>
-                <div className="form-group full">
+                <div className="form-group">
                   <label htmlFor="meetNoteInput">
                     {lang === 'hi' ? 'स्टूडेंट्स के लिए छोटा संदेश' : 'Short Reminder (Optional)'}
                   </label>
@@ -983,11 +808,202 @@ export function TeacherDashboard({
                     onChange={(e) => setMeetNote(e.target.value)}
                   />
                 </div>
+                <div className="form-group full">
+                  <label htmlFor="meetUrlInput">
+                    {lang === 'hi' ? 'Google Meet लिंक *' : 'Google Meet Link *'}
+                  </label>
+                  <input
+                    id="meetUrlInput"
+                    type="url"
+                    required
+                    placeholder="https://meet.google.com/abc-defg-hij"
+                    value={meetUrl}
+                    onChange={(e) => setMeetUrl(e.target.value)}
+                  />
+                </div>
               </div>
+
+              <div className="gcal-auto-card" style={{ marginTop: 18 }}>
+                <div className="gcal-auto-head">
+                  <div>
+                    <div className="gcal-title-row">
+                      <Sparkles size={17} style={{ color: 'var(--emerald)' }} />
+                      <strong>
+                        {lang === 'hi'
+                          ? 'ऑटो Google Meet जनरेटर (Google Calendar API — फ्री)'
+                          : 'Auto-Generate Google Meet (Free via Google Calendar API)'}
+                      </strong>
+                      <span className={`gcal-status-pill ${gClientId ? 'ready' : 'setup'}`}>
+                        {gClientId
+                          ? hasActiveGoogleToken()
+                            ? lang === 'hi'
+                              ? 'कनेक्टेड'
+                              : 'Connected'
+                            : lang === 'hi'
+                              ? 'तैयार (Ready)'
+                              : 'Ready'
+                          : lang === 'hi'
+                            ? '1-बार सेटअप बाकी'
+                            : '1-Time Setup Needed'}
+                      </span>
+                    </div>
+                    <p className="gcal-desc">
+                      {lang === 'hi'
+                        ? 'यह सिर्फ नया असली Google Meet लिंक बनाकर ऊपर बॉक्स में भरता है — पेज रीडायरेक्ट या पब्लिश तभी होगा जब आप "Publish Today\'s Class" दबाएँगी।'
+                        : 'Only generates a real Meet link and fills the Google Meet Link box above — it will stay on this page until you click "Publish Today\'s Class".'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setShowGSetup((prev) => !prev)}
+                  >
+                    <Settings size={14} />{' '}
+                    {lang === 'hi' ? 'Google सेटअप' : 'Google Setup'}
+                  </button>
+                </div>
+
+                <div className="gcal-actions-row">
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    style={{ borderColor: 'var(--emerald)', color: 'var(--emerald-dark)' }}
+                    disabled={isGeneratingMeet}
+                    onClick={handleAutoGenerateMeet}
+                  >
+                    {isGeneratingMeet ? (
+                      <>
+                        <Loader2 size={16} className="spin-icon" />
+                        <span>
+                          {lang === 'hi' ? 'Google Meet बन रहा है...' : 'Creating Google Meet...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={16} />
+                        <span>
+                          {lang === 'hi'
+                            ? 'ऑटो Google Meet लिंक बनाएँ'
+                            : 'Auto-Generate Meet Link'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    className="btn btn-ghost btn-sm"
+                    href="https://meet.google.com/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Video size={14} />{' '}
+                    {lang === 'hi' ? 'मैनुअल meet.google.com/new' : 'Manual Fallback'}
+                  </a>
+                </div>
+
+                {gMeetFeedback && (
+                  <div className={`gcal-feedback ${gMeetFeedback.type}`}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      {gMeetFeedback.type === 'success' && <CheckCircle2 size={15} />}
+                      {gMeetFeedback.message}
+                    </span>
+                    {gMeetFeedback.eventUrl && (
+                      <a
+                        href={gMeetFeedback.eventUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-outline btn-sm"
+                      >
+                        <ExternalLink size={13} /> Calendar Event
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {showGSetup && (
+                  <div className="gcal-setup-box">
+                    <strong>
+                      {lang === 'hi'
+                        ? '1-बार का फ्री Google Cloud सेटअप (सिर्फ 2 मिनट, कोई कार्ड नहीं):'
+                        : '1-Time Free Google Cloud Setup (2 min, no card required):'}
+                    </strong>
+                    <ol className="gcal-setup-steps">
+                      <li>
+                        Open{' '}
+                        <a
+                          href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--emerald)', fontWeight: 700, textDecoration: 'underline' }}
+                        >
+                          Google Cloud Console
+                        </a>{' '}
+                        → create a project → click <strong>Enable</strong> on <strong>Google Calendar API</strong>.
+                      </li>
+                      <li>
+                        Go to <strong>OAuth consent screen</strong> → pick <strong>External</strong> → add teachers&apos; Gmail addresses under <strong>Test users</strong> (free, up to 100 teachers!).
+                      </li>
+                      <li>
+                        Go to <strong>Credentials → Create Credentials → OAuth client ID → Web application</strong>.
+                      </li>
+                      <li>
+                        Add this exact origin under <strong>Authorized JavaScript origins</strong>, then paste the Client ID below:
+                      </li>
+                    </ol>
+
+                    <div className="gcal-origin-row">
+                      <span>Current Origin:</span>
+                      <code>{window.location.origin}</code>
+                      <button type="button" className="btn btn-outline btn-sm" onClick={handleCopyOrigin}>
+                        <Copy size={13} /> Copy
+                      </button>
+                    </div>
+
+                    {isEnvClientIdSet() ? (
+                      <p style={{ margin: '6px 0 0', color: 'var(--emerald-dark)', fontWeight: 600 }}>
+                        Loaded from <code>.env</code> (<code>VITE_GOOGLE_CLIENT_ID</code>).
+                      </p>
+                    ) : (
+                      <div className="gcal-client-row">
+                        <input
+                          type="text"
+                          placeholder="1234567890-xxxxx.apps.googleusercontent.com"
+                          value={gClientDraft}
+                          onChange={(e) => setGClientDraft(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={handleSaveGoogleClientId}
+                        >
+                          {lang === 'hi' ? 'Client ID सेव करें' : 'Save Client ID'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" type="submit">
-                  {lang === 'hi' ? 'क्लास लिंक पब्लिश करें' : "Publish Today's Class"}
+                  {editingClass
+                    ? lang === 'hi'
+                      ? 'अपडेट सेव करें'
+                      : 'Save Class Changes'
+                    : lang === 'hi'
+                      ? 'क्लास लिंक पब्लिश करें'
+                      : "Publish Today's Class"}
                 </button>
+                {editingClass && (
+                  <button
+                    className="btn btn-outline"
+                    type="button"
+                    onClick={() => onSetEditingClassId && onSetEditingClassId(null)}
+                  >
+                    {lang === 'hi' ? 'कैंसल एडिट (नई बनाएँ)' : 'Cancel Edit'}
+                  </button>
+                )}
                 <button
                   className="btn btn-outline"
                   type="button"
@@ -995,18 +1011,65 @@ export function TeacherDashboard({
                 >
                   {lang === 'hi' ? 'स्टूडेंट व्यू देखें' : 'Preview on Classes Page'}
                 </button>
-                {db.classes[targetTeacher.id] && (
-                  <button
-                    className="btn btn-danger"
-                    type="button"
-                    onClick={handleDeleteCurrentClass}
-                  >
-                    <Trash2 size={15} />{' '}
-                    {lang === 'hi' ? 'क्लास डिलीट करें' : 'Delete Live Class'}
-                  </button>
-                )}
               </div>
             </form>
+          </div>
+
+          <div className="panel-card">
+            <h3 className="panel-title">
+              {lang === 'hi'
+                ? `आपकी शेड्यूल मीटिंग्स (${myClasses.length})`
+                : `Your Scheduled Classes (${myClasses.length})`}
+            </h3>
+            <p className="panel-sub">
+              {lang === 'hi'
+                ? 'नई मीटिंग जोड़ने पर पुरानी मीटिंग्स डिलीट नहीं होतीं — सभी यहाँ और Classes पेज पर दिखती हैं।'
+                : 'Scheduling a new meeting adds it alongside your existing ones without overwriting them.'}
+            </p>
+            <div style={{ marginTop: 12 }}>
+              {myClasses.length ? (
+                myClasses.map((cls) => (
+                  <div key={cls.id} className="inline-item-card">
+                    <div>
+                      <strong>{cls.topic}</strong>
+                      <small>
+                        {formatDateDisplay(cls.date, lang)} · {cls.startTime} – {cls.endTime} ·{' '}
+                        {cls.statusOverride === 'live'
+                          ? 'Live Now'
+                          : cls.statusOverride === 'completed'
+                            ? 'Ended'
+                            : 'Upcoming'}
+                      </small>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => {
+                          if (onSetEditingClassId) onSetEditingClassId(cls.id);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        <PencilLine size={14} /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() => handleDeleteMeeting(cls)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                  {lang === 'hi'
+                    ? 'अभी कोई मीटिंग शेड्यूल नहीं है। ऊपर से नई क्लास जोड़ें!'
+                    : 'No classes scheduled yet. Use the form above to add one!'}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="panel-card">

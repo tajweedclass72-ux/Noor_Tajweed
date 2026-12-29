@@ -84,3 +84,30 @@ export function sortNotesNewestFirst(notes) {
 export function uid(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
+
+/**
+ * Safely normalizes `classes` into an array of meeting objects so older
+ * single-object-per-teacher localStorage data migrates with zero loss.
+ */
+export function normalizeClasses(rawClasses) {
+  if (Array.isArray(rawClasses)) {
+    return rawClasses
+      .filter((c) => c && c.teacherId)
+      .map((c, idx) => ({
+        ...c,
+        id: c.id || `c_mig_${c.teacherId}_${idx}`
+      }));
+  }
+  if (rawClasses && typeof rawClasses === 'object') {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return Object.entries(rawClasses)
+      .filter(([, c]) => c && typeof c === 'object')
+      .map(([teacherId, c]) => ({
+        id: c.id || `c_${teacherId}`,
+        teacherId,
+        date: c.date || todayIso,
+        ...c
+      }));
+  }
+  return [];
+}

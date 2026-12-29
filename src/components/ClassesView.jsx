@@ -5,6 +5,7 @@ import {
   formatDateDisplay,
   formatTime12h,
   getTodayHeaderDate,
+  normalizeClasses,
   sanitizeUrl
 } from '../utils/helpers.js';
 
@@ -16,39 +17,46 @@ export function ClassesView({
   onSearchChange,
   onResetFilters,
   currentTeacher,
-  onQuickEditClass,
+  onQuickAddClass,
+  onEditClass,
   onDeleteClass,
   onCopyUrl,
   lang,
   t
 }) {
-  const liveCount = db.teachers.filter(
-    (tc) => db.classes[tc.id] && computeClassStatus(db.classes[tc.id]) === 'live'
-  ).length;
+  const allClasses = normalizeClasses(db.classes);
+  const liveCount = allClasses.filter((cls) => computeClassStatus(cls) === 'live').length;
   const totalStudents = db.teachers.reduce((sum, tc) => sum + tc.students.length, 0);
   const selectedTeacher =
     selectedTeacherId !== 'all' ? db.teachers.find((tc) => tc.id === selectedTeacherId) : null;
   const q = searchQuery.trim().toLowerCase();
 
-  const filteredTeachers = db.teachers
-    .filter((tc) => {
-      const cls = db.classes[tc.id];
-      if (!cls) return false;
+  const filteredMeetings = allClasses
+    .map((cls) => ({
+      cls,
+      tc: db.teachers.find((item) => item.id === cls.teacherId)
+    }))
+    .filter(({ cls, tc }) => {
+      if (!tc) return false;
       if (selectedTeacherId !== 'all' && tc.id !== selectedTeacherId) return false;
       if (!q) return true;
       return (
         tc.name.toLowerCase().includes(q) ||
         tc.batch.toLowerCase().includes(q) ||
         tc.specialty.toLowerCase().includes(q) ||
-        (cls.topic || '').toLowerCase().includes(q)
+        (cls.topic || '').toLowerCase().includes(q) ||
+        (cls.date || '').toLowerCase().includes(q)
       );
     })
     .sort((a, b) => {
       const order = { live: 0, upcoming: 1, completed: 2 };
-      const sa = order[computeClassStatus(db.classes[a.id])] ?? 1;
-      const sb = order[computeClassStatus(db.classes[b.id])] ?? 1;
+      const sa = order[computeClassStatus(a.cls)] ?? 1;
+      const sb = order[computeClassStatus(b.cls)] ?? 1;
       if (sa !== sb) return sa - sb;
-      return (db.classes[a.id]?.startTime || '').localeCompare(db.classes[b.id]?.startTime || '');
+      const da = a.cls.date || '';
+      const dbStr = b.cls.date || '';
+      if (da !== dbStr) return da.localeCompare(dbStr);
+      return (a.cls.startTime || '').localeCompare(b.cls.startTime || '');
     });
 
   const canEdit = (teacherId) =>
@@ -68,10 +76,10 @@ export function ClassesView({
           {currentTeacher && (
             <button
               className="btn btn-gold"
-              onClick={() => onQuickEditClass(currentTeacher.id)}
+              onClick={() => onQuickAddClass(currentTeacher.id)}
             >
               <Plus size={16} />
-              <span>{lang === 'hi' ? 'आज का लिंक अपडेट करें' : "Post Today's Meet"}</span>
+              <span>{lang === 'hi' ? 'नई क्लास शेड्यूल करें' : 'Schedule New Class'}</span>
             </button>
           )}
         </div>
@@ -126,20 +134,20 @@ export function ClassesView({
         </div>
       </div>
 
-      {filteredTeachers.length === 0 ? (
+      {filteredMeetings.length === 0 ? (
         <div className="empty-state">
           <div style={{ fontSize: '2rem', color: 'var(--gold)' }}>✦</div>
           <h3>
-            {selectedTeacher && !db.classes[selectedTeacher.id]
+            {selectedTeacher
               ? lang === 'hi'
                 ? 'अभी कोई लाइव क्लास शेड्यूल नहीं है'
                 : 'No live class scheduled yet'
               : t('empty_title')}
           </h3>
           <p>
-            {selectedTeacher && !db.classes[selectedTeacher.id]
+            {selectedTeacher
               ? lang === 'hi'
-                ? `${selectedTeacher.name} की क्लास अभी डिलीट या शेड्यूल नहीं हुई है।`
+                ? `${selectedTeacher.name} की कोई सक्रिय क्लास अभी शेड्यूल नहीं है।`
                 : `${selectedTeacher.name} does not have an active class posted right now.`
               : t('empty_desc')}
           </p>
@@ -147,7 +155,7 @@ export function ClassesView({
             {selectedTeacher && canEdit(selectedTeacher.id) && (
               <button
                 className="btn btn-primary"
-                onClick={() => onQuickEditClass(selectedTeacher.id)}
+                onClick={() => onQuickAddClass(selectedTeacher.id)}
               >
                 <Plus size={15} /> {lang === 'hi' ? 'नई क्लास बनाएँ' : 'Schedule New Class'}
               </button>
@@ -159,13 +167,12 @@ export function ClassesView({
         </div>
       ) : (
         <div className="classes-grid">
-          {filteredTeachers.map((tc) => {
-            const cls = db.classes[tc.id];
+          {filteredMeetings.map(({ cls, tc }) => {
             const status = computeClassStatus(cls);
             const meetUrl = sanitizeUrl(cls.meetUrl) || 'https://meet.google.com/new';
 
             return (
-              <article key={tc.id} className={`class-card ${status === 'live' ? 'is-live' : ''}`}>
+              <article key={cls.id} className={`class-card ${status === 'live' ? 'is-live' : ''}`}>
                 <div className="class-card-top">
                   <div className="teacher-identity">
                     <div className="avatar" style={{ background: tc.color }}>
@@ -239,14 +246,14 @@ export function ClassesView({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => onQuickEditClass(tc.id)}
+                        onClick={() => onEditClass(cls)}
                       >
-                        <PencilLine size={14} /> {t('edit_class')}
+                        <PencilLine size={14} /> {lang === 'hi' ? 'एडिट' : 'Edit'}
                       </button>
                       <button
                         className="btn btn-danger btn-sm"
-                        onClick={() => onDeleteClass(tc)}
-                        title={lang === 'hi' ? 'क्लास हटाएँ' : 'Delete live class'}
+                        onClick={() => onDeleteClass(cls, tc)}
+                        title={lang === 'hi' ? 'क्लास हटाएँ' : 'Delete class'}
                       >
                         <Trash2 size={14} />
                       </button>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createInitialData, I18N, STORAGE_KEY } from './data/seedData.js';
-import { sortResultsNewestFirst } from './utils/helpers.js';
+import { normalizeClasses, sortResultsNewestFirst } from './utils/helpers.js';
 import { Header } from './components/Header.jsx';
 import { NavDrawer } from './components/NavDrawer.jsx';
 import { ClassesView } from './components/ClassesView.jsx';
@@ -20,13 +20,17 @@ function loadInitialDB() {
         parsed.teachers = parsed.teachers.map((tc) =>
           tc.id === 't1' && tc.pin === '1234' ? { ...tc, pin: '1839' } : tc
         );
+        // Migrate legacy single-class map { t1: {...} } -> array of meetings [...]
+        parsed.classes = normalizeClasses(parsed.classes);
         return parsed;
       }
     }
   } catch {
     // ignore storage errors
   }
-  return createInitialData();
+  const fresh = createInitialData();
+  fresh.classes = normalizeClasses(fresh.classes);
+  return fresh;
 }
 
 export default function App() {
@@ -49,6 +53,7 @@ export default function App() {
   );
   const [dashTab, setDashTab] = useState('meet');
   const [dashTargetTeacherId, setDashTargetTeacherId] = useState(null);
+  const [editingClassId, setEditingClassId] = useState(null);
   const [editingResultId, setEditingResultId] = useState(null);
   const [editingNoteId, setEditingNoteId] = useState(null);
 
@@ -154,7 +159,9 @@ export default function App() {
   const handleResetDemo = () => {
     if (window.confirm('Reset all demo classes, results, and notes back to sample data?')) {
       const fresh = createInitialData();
+      fresh.classes = normalizeClasses(fresh.classes);
       setDb(fresh);
+      setEditingClassId(null);
       const first = sortResultsNewestFirst(fresh.results)[0];
       setExpandedTests(first ? [first.id] : []);
       showToast('Demo data restored');
@@ -227,24 +234,31 @@ export default function App() {
               selectTeacherFilter('all');
             }}
             currentTeacher={currentTeacher}
-            onQuickEditClass={(tid) => {
+            onQuickAddClass={(tid) => {
               setDashTargetTeacherId(tid);
+              setEditingClassId(null);
               setDashTab('meet');
               setView('dashboard');
             }}
-            onDeleteClass={(tc) => {
+            onEditClass={(cls) => {
+              setDashTargetTeacherId(cls.teacherId);
+              setEditingClassId(cls.id);
+              setDashTab('meet');
+              setView('dashboard');
+            }}
+            onDeleteClass={(cls, tc) => {
               const ok = window.confirm(
                 lang === 'hi'
-                  ? `क्या ${tc.name} की लाइव/शेड्यूल की गई क्लास को हटाना है?`
-                  : `Delete the live/scheduled class for ${tc.name}?`
+                  ? `क्या "${cls.topic}" (${tc.name}) की क्लास को हटाना है?`
+                  : `Delete "${cls.topic}" (${tc.name})?`
               );
               if (!ok) return;
-              setDb((prev) => {
-                const nextClasses = { ...prev.classes };
-                delete nextClasses[tc.id];
-                return { ...prev, classes: nextClasses };
-              });
-              showToast(lang === 'hi' ? 'लाइव क्लास हटा दी गई' : 'Live class deleted');
+              setDb((prev) => ({
+                ...prev,
+                classes: prev.classes.filter((c) => c.id !== cls.id)
+              }));
+              if (editingClassId === cls.id) setEditingClassId(null);
+              showToast(lang === 'hi' ? 'क्लास हटा दी गई' : 'Class deleted');
             }}
             onCopyUrl={handleCopyUrl}
             lang={lang}
@@ -339,14 +353,20 @@ export default function App() {
             onChangeTab={setDashTab}
             dashTargetTeacherId={dashTargetTeacherId}
             onChangeTargetTeacher={setDashTargetTeacherId}
+            editingClassId={editingClassId}
+            onSetEditingClassId={setEditingClassId}
             editingResultId={editingResultId}
             onSetEditingResultId={setEditingResultId}
             editingNoteId={editingNoteId}
             onSetEditingNoteId={setEditingNoteId}
             onUpdateDB={setDb}
             onImportDB={(parsed) => {
-              setDb(parsed);
-              const first = sortResultsNewestFirst(parsed.results || [])[0];
+              const normalized = {
+                ...parsed,
+                classes: normalizeClasses(parsed.classes)
+              };
+              setDb(normalized);
+              const first = sortResultsNewestFirst(normalized.results || [])[0];
               setExpandedTests(first ? [first.id] : []);
               showToast('Backup imported successfully!', 'success');
             }}

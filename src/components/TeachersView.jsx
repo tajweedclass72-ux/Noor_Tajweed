@@ -1,5 +1,5 @@
 import { Clock, Calendar } from 'lucide-react';
-import { formatTime12h } from '../utils/helpers.js';
+import { formatTime12h, normalizeClasses } from '../utils/helpers.js';
 
 export function TeachersView({ db, onJumpToTeacher, t }) {
   return (
@@ -15,7 +15,8 @@ export function TeachersView({ db, onJumpToTeacher, t }) {
 
       <div className="teachers-grid">
         {db.teachers.map((tc) => {
-          const cls = db.classes[tc.id] || {};
+          const teacherClasses = normalizeClasses(db.classes).filter((c) => c.teacherId === tc.id);
+          const cls = teacherClasses[0] || {};
           const testCount = db.results.filter((r) => r.teacherId === tc.id).length;
           const noteCount = db.notes.filter((n) => n.teacherId === tc.id).length;
 
